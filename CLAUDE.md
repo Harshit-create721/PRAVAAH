@@ -54,7 +54,8 @@ the shipped config and survives only in tests.
 | `server/` | Gateway: embedded MQTT broker + HTTP + WebSocket. `index.js` (ingest, alarms), `rules.js` (thresholds), `components.js` (part roster), `store.js` (SQLite), `schema.js` (validation), `ml-worker.js`, `relay-publisher.js` |
 | `server/config.js` | **All asset metadata.** Every number must be measured on the rig |
 | `web/` | Dashboard. `app.js` (render/wiring), `dashboard-ui.js` (pure, tested helpers), `scene3d.js` + `webgl3d.js` (3D), `belt-motion.js` (animation), `readiness.js` |
-| `tools/` | Recording/replay/dev: `record-session.js`, `replay-recording.js`, `demo-recording.js`, `gateway-offline.js`, `bench-publisher.js`, `serial-bridge.js`, and most tests |
+| `tools/` | Recording/replay/dev: `record-session.js`, `replay-recording.js`, `demo-recording.js`, `gateway-offline.js`, `bench-publisher.js`, `serial-bridge.js`, `record-demo.js`, and most tests |
+| `demo-output/` | Rendered product-demo MP4s (see *The 3D demo* below) |
 | `firmware/` | ESP32 sketches: `beltguard_node` (WiFi/MQTT), `pravaah_serial_node` (USB serial, used by the current rig) |
 | `edge/` | `vision_node.py` — camera-based joint inspection |
 | `ML/SIH-2026/` | Condition-monitoring pipeline. Has its own `AGENTS.md` |
@@ -70,6 +71,7 @@ the module the tests can import without a browser.
 ```sh
 npm start                  # gateway + dashboard -> http://localhost:8811 (MQTT 1883)
 npm run demo:recording     # replay BeltData -> :8812, MQTT 1884, relay off
+npm run record:demo        # render the 3D product-demo MP4s (~20 min)
 ./start-pravaah.sh         # full demo launcher
 
 npm test                   # 64 gateway/tool tests, then 49 relay tests
@@ -78,6 +80,27 @@ node tools/test-scene3d.js # 84 scene-geometry checks (not in npm test)
 
 All three suites must pass before merging. `node tools/test-scene3d.js` is easy
 to forget — it is not wired into `npm test`.
+
+## The 3D demo
+
+`?demo=1` runs a scripted 60-second walkthrough inside the real dashboard and
+the real 3D model — live for a jury, or rendered to MP4 by
+`npm run record:demo`. Full documentation is README section 9a.
+
+**`web/demo-mode.js` is the only file in this repo allowed to invent a sensor
+reading.** That is a deliberate, fenced exception to README:58 ("no demo data,
+no seeded history, no placeholder readings"): it is reachable only behind
+`?demo=1`, it paints an unremovable SIMULATED DEMONSTRATION DATA chip, and it
+neutralises the live snapshot first so it never inherits the operator's local
+alarms. It invents the numbers and nothing else — scene, roster, colours,
+alarm message formats and ML thresholds all come from the real product.
+
+Two rules when editing it. Keep every claim inside what the system supports
+(`ML/SIH-2026/AGENTS.md` §2 — no fault mode, no RUL, no confidence, and **no
+RPM-deviation alarm** while `nominalRpm` is null); `tools/demo-mode.test.js`
+enforces this. And keep frames pure in `t` — `loopsUpTo(t)` integrates belt
+travel in closed form precisely because `advanceMotion()`'s `dt` accumulator
+made captures depend on render order.
 
 ## Known open issues
 

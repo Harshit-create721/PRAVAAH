@@ -611,6 +611,87 @@ bench rows never contaminate a baseline.
 
 ---
 
+## 9a. The 3D product demonstration
+
+A scripted 60-second walkthrough of the whole system, running inside the real
+dashboard and the real 3D model. It exists in two forms: something you can
+play live in front of a jury, and a rendered MP4 for a slide deck.
+
+```bash
+npm start                                   # gateway must be running
+open 'http://localhost:8811/?demo=1'        # live, loops forever
+
+npm run record:demo                         # render both MP4s (~20 min)
+node tools/record-demo.js --layout full     # just the 1920x1080 cut
+node tools/record-demo.js --layout split --keep-frames
+```
+
+Output lands in `demo-output/`, which is **gitignored** - the MP4s are build
+artifacts, so regenerate them rather than expecting them in a fresh clone:
+
+| File | For |
+|---|---|
+| `pravaah-3d-demo.mp4` | 1920x1080, full bleed |
+| `pravaah-3d-demo-split.mp4` | Larger type, tighter margins - stays readable at ~half width beside footage of the physical rig |
+
+### Everything in it is simulated, and it says so
+
+The values are invented; nothing else is. `web/demo-mode.js` is the only file
+in this repo allowed to make up a sensor reading, it is reachable only behind
+`?demo=1`, and it paints a **SIMULATED DEMONSTRATION DATA** chip that cannot
+be turned off. It reuses the real 3D scene, the real component roster from
+`/api/state`, the real status colours, the real alarm message formats from
+`server/rules.js`, and the real ML status thresholds from
+`ML/SIH-2026/models/thresholds.json` (WATCH 33.9 / WARNING 62.2 / CRITICAL 93.7).
+
+It deliberately does **not** claim anything the system cannot do - no named
+fault mode, no remaining-useful-life, no confidence figure (see
+`ML/SIH-2026/AGENTS.md` section 2). In particular **there is no RPM-deviation
+alarm**: `speed_deviation` cannot fire while `nominalRpm` is null in
+`server/config.js`, so belt speed appears as a measured signal feeding the
+fusion model, never as a threshold alert. `tools/demo-mode.test.js` fails the
+build if a caption starts claiming otherwise.
+
+The fault it shows is the one the shipped config can actually raise:
+vibration against the 0.35 g limit attributing to `drive_bearing`, and
+temperature rise against the 15 K limit attributing to `idlers`.
+
+### Changing it
+
+`DEMO_SCRIPT` at the top of `web/demo-mode.js` holds the whole thing - there
+is no animation logic anywhere else.
+
+| To change | Edit |
+|---|---|
+| Scene boundaries | `DEMO_SCRIPT.scenes` (must tile 0 -> `duration` with no gap) |
+| Starting readings | `DEMO_SCRIPT.baseline` |
+| How the fault develops | `DEMO_SCRIPT.fault` - `[[t_seconds, value], ...]` keyframes |
+| Which sensor is shown when | `DEMO_SCRIPT.sensors` (`part` must be a real component id) |
+| Wording on screen | `captionAt()` |
+| Camera path | `cameraAt()` - `focus(id, tightness)` frames a part the way clicking it does, backed off by `tightness` |
+
+Run `npm run test:demo` after editing; it checks the scenes still tile, the
+fault still develops monotonically, belt speed still follows rpm, and no
+forbidden claim has crept into a caption.
+
+### How the recording works
+
+`tools/record-demo.js` is a deterministic renderer, not a screen capture. It
+drives headless Chrome at exactly 1920x1080, calls
+`__pravaahDemo.renderFrame(n)` for each frame, and encodes the PNGs with
+ffmpeg. Nothing is timed against the wall clock, so no frame is ever dropped
+and two runs produce identical output.
+
+That required belt position to be a pure function of time:
+`advanceMotion()` integrates `dt`, so a frame would otherwise depend on which
+frames rendered before it. `loopsUpTo(t)` integrates the rpm keyframes in
+closed form instead, and `api.setMotion(loops)` positions the belt outright.
+
+Requires `ffmpeg` on PATH and the `playwright` dev dependency, which uses
+your installed Google Chrome rather than downloading a browser.
+
+---
+
 ## 10. Safety
 
 - Qualified electrician for anything inside a motor panel. No exceptions.

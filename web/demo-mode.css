@@ -1,0 +1,352 @@
+/*
+ * Demonstration-mode presentation layer. Loaded only by web/demo-mode.js, so
+ * the normal dashboard never pays for it.
+ *
+ * The scene renders into a fixed 872x420 coordinate space with
+ * preserveAspectRatio="xMidYMid meet", so in a 16:9 stage it letterboxes and
+ * leaves a band top and bottom. That band is where the captions and readouts
+ * live - the 3D stays in the middle, which is also what keeps this readable
+ * when the video is cropped to half width for side-by-side playback.
+ */
+
+body.demo-mode {
+  overflow: hidden;
+  background: #0b1219;
+}
+
+/* Everything except the model panel steps out of the way. */
+body.demo-mode .skip-link,
+body.demo-mode .topbar,
+body.demo-mode .summary-strip,
+body.demo-mode .grid,
+body.demo-mode .workspace-footer,
+body.demo-mode #banner,
+body.demo-mode .conveyor-tabs { display: none !important; }
+
+body.demo-mode .workspace { padding: 0; margin: 0; max-width: none; }
+
+body.demo-mode #machine {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: #0d141a;
+  display: flex;
+  flex-direction: column;
+}
+
+/* The panel's own operator chrome is not part of a product demo. */
+body.demo-mode #machine .panel-head,
+body.demo-mode #machine .model-caption,
+body.demo-mode #machine .model-motion,
+body.demo-mode #machine .model-tools,
+body.demo-mode #machine .viewer-foot,
+body.demo-mode #machine .comp-tip,
+body.demo-mode #machine #componentDetail,
+body.demo-mode #machine #viewerStatus,
+body.demo-mode #machine #modelEmpty { display: none !important; }
+
+body.demo-mode #machine .schematic-body,
+body.demo-mode #machine .schematic-wrap {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+body.demo-mode #schematic,
+body.demo-mode #schematicCanvas {
+  width: 100%;
+  height: 100%;
+  cursor: default;
+}
+
+/* ----------------------------------------------------------- overlay */
+
+.demo-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+  color: #e8eef3;
+  /* Nothing critical inside 6% of any edge, so a half-width crop stays safe. */
+  --safe: 6%;
+}
+
+.demo-overlay > * { transition: opacity 240ms linear; }
+
+/*
+ * Capture mode steps frames instantly, so a CSS transition would still be
+ * part-way through when the screenshot fires - the overlay would render at a
+ * random opacity and the same frame would differ between runs. The demo
+ * controller cross-fades numerically instead, so nothing is lost.
+ */
+body.demo-capture *,
+body.demo-capture *::before,
+body.demo-capture *::after {
+  transition: none !important;
+  animation: none !important;
+}
+
+/* The marker that must never be switchable. */
+.demo-chip {
+  position: absolute;
+  top: 22px;
+  right: 30px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  padding: 7px 14px;
+  border: 1px solid #55697a;
+  border-radius: 3px;
+  color: #9fb3c2;
+  background: rgba(11, 18, 25, 0.72);
+  opacity: 1 !important;
+}
+
+.demo-top {
+  position: absolute;
+  top: 6.5%;
+  left: 0;
+  width: 70%;
+  /* The machine passes behind this text. The scrim runs off the left edge and
+     fades out to the right, so there is no visible panel boundary. */
+  padding: 14px var(--safe) 20px var(--safe);
+  background: linear-gradient(to right, rgba(11, 18, 25, 0.92) 0%,
+    rgba(11, 18, 25, 0.88) 42%, rgba(11, 18, 25, 0.55) 74%, rgba(11, 18, 25, 0) 100%);
+}
+
+.demo-kicker {
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  color: #42d6c4;
+  min-height: 24px;
+}
+
+.demo-title {
+  font-size: 62px;
+  font-weight: 700;
+  line-height: 1.06;
+  margin-top: 6px;
+  letter-spacing: -0.015em;
+}
+
+.demo-sub {
+  font-size: 25px;
+  font-weight: 400;
+  color: #a7bac7;
+  margin-top: 12px;
+  line-height: 1.32;
+}
+
+/* ------------------------------------------------------- data flow */
+
+.demo-flow {
+  position: absolute;
+  left: var(--safe);
+  bottom: 21%;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  opacity: 0;
+}
+
+.demo-flow .flow-col { display: flex; flex-direction: column; gap: 9px; }
+
+.demo-flow .flow-col span {
+  font-size: 21px;
+  font-weight: 600;
+  padding: 9px 16px;
+  border: 1px solid #38505f;
+  border-radius: 3px;
+  background: rgba(16, 26, 34, 0.9);
+  color: #9fb3c2;
+  transition: color 200ms linear, border-color 200ms linear;
+}
+
+.demo-flow .flow-col span.on { color: #42d6c4; border-color: #42d6c4; }
+
+.demo-flow .flow-arrow { font-size: 30px; color: #55697a; }
+
+.demo-flow .flow-node {
+  font-size: 25px;
+  font-weight: 600;
+  padding: 15px 24px;
+  border: 1px solid #38505f;
+  border-radius: 3px;
+  background: rgba(16, 26, 34, 0.9);
+}
+
+.demo-flow .flow-brand { color: #42d6c4; border-color: #42d6c4; letter-spacing: 0.05em; }
+
+/* -------------------------------------------------------- readouts */
+
+.demo-readouts {
+  position: absolute;
+  right: var(--safe);
+  bottom: 21%;
+  display: flex;
+  gap: 16px;
+  opacity: 0;
+}
+
+.demo-readouts .ro {
+  min-width: 182px;
+  padding: 16px 20px;
+  border: 1px solid #2c4150;
+  border-left: 3px solid #6f9e46;
+  border-radius: 3px;
+  background: rgba(14, 22, 29, 0.92);
+  transition: border-left-color 260ms linear;
+}
+
+.demo-readouts .ro[data-trend='warn'] { border-left-color: #d08a22; }
+.demo-readouts .ro[data-trend='bad'] { border-left-color: #cc3a2e; }
+
+.demo-readouts .ro-l {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  color: #8ba0b0;
+}
+
+.demo-readouts .ro-v {
+  display: block;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 46px;
+  font-weight: 500;
+  line-height: 1.1;
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.demo-readouts .ro-u { font-size: 17px; color: #8ba0b0; }
+
+/* ----------------------------------------------------- fusion score */
+
+.demo-score {
+  position: absolute;
+  left: var(--safe);
+  bottom: 21%;
+  padding: 18px 26px;
+  border: 1px solid #2c4150;
+  border-left: 3px solid #d08a22;
+  border-radius: 3px;
+  background: rgba(14, 22, 29, 0.92);
+  opacity: 0;
+}
+
+.demo-score[data-status='CRITICAL'] { border-left-color: #cc3a2e; }
+.demo-score[data-status='NORMAL'] { border-left-color: #6f9e46; }
+
+.demo-score .sc-l {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  color: #8ba0b0;
+}
+
+.demo-score .sc-v {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 52px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.demo-score .sc-s {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  margin-left: 12px;
+  color: #d08a22;
+}
+
+.demo-score[data-status='CRITICAL'] .sc-s { color: #cc3a2e; }
+
+/* ----------------------------------------------------------- alert */
+
+.demo-alert {
+  position: absolute;
+  left: var(--safe);
+  bottom: 19%;
+  max-width: 46%;
+  padding: 22px 28px;
+  border: 1px solid #cc3a2e;
+  border-left: 4px solid #cc3a2e;
+  border-radius: 3px;
+  background: rgba(30, 16, 14, 0.94);
+  opacity: 0;
+}
+
+.demo-alert .al-head {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: #ff8a7a;
+}
+
+.demo-alert .al-body {
+  font-size: 25px;
+  line-height: 1.34;
+  margin-top: 10px;
+}
+
+.demo-alert .al-foot {
+  font-size: 17px;
+  color: #a7bac7;
+  margin-top: 12px;
+}
+
+/* ------------------------------------------------------------- end */
+
+.demo-end {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: center;
+  background: rgba(11, 18, 25, 0.82);
+  opacity: 0;
+}
+
+.demo-end .end-brand {
+  font-size: 92px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.demo-end .end-line { font-size: 34px; line-height: 1.3; color: #d5e0e8; }
+
+.demo-end .end-sub {
+  font-size: 21px;
+  letter-spacing: 0.22em;
+  color: #42d6c4;
+  margin-top: 10px;
+}
+
+/*
+ * Split-screen cut. The recorder sets body.demo-split, which tightens the
+ * layout so nothing is lost when the frame is shown at roughly half width.
+ */
+body.demo-split .demo-overlay { --safe: 8%; }
+body.demo-split .demo-title { font-size: 74px; }
+body.demo-split .demo-sub { font-size: 30px; }
+body.demo-split .demo-kicker { font-size: 23px; }
+body.demo-split .demo-readouts { right: 8%; left: 8%; justify-content: flex-start; }
+body.demo-split .demo-readouts .ro-v { font-size: 52px; }
+body.demo-split .demo-flow { bottom: 30%; }
+body.demo-split .demo-alert { max-width: 84%; }
+body.demo-split .demo-end .end-brand { font-size: 104px; }

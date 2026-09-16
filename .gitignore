@@ -22,3 +22,8 @@ data/replay-animation.db*
 
 # macOS archive metadata (AppleDouble files from unzipping on a Mac).
 __MACOSX/
+
+# Rendered product-demo output. Both the PNG frame sequences and the encoded
+# MP4s are build artifacts - regenerate with `npm run record:demo` rather than
+# carrying ~60 MB of video in git history forever.
+demo-output/

@@ -4,7 +4,7 @@ import {
   gapReason, alarmAlert, alarmStates,
 } from './dashboard-ui.js';
 import { statusReportHTML } from './readiness.js';
-import { motionReading, advanceMotion, motionFaces, miningMaterialFaces, rollerMotionFaces } from './belt-motion.js';
+import { motionReading, advanceMotion, motionFaces, miningMaterialFaces, rollerMotionFaces, loopLength } from './belt-motion.js';
 
 // PRAVAAH dashboard client.
 //
@@ -120,7 +120,14 @@ function setLink(up) {
   if (snap) render();
 }
 
-const gatewayLive = () => ws?.readyState === WebSocket.OPEN && Date.now() - snapshotReceivedAt < 10000;
+// Demonstration mode (?demo=1). It feeds simulated snapshots through this
+// exact render path instead of the WebSocket - see web/demo-mode.js, which is
+// the only place in the product allowed to invent a sensor value.
+const DEMO = new URLSearchParams(location.search).has('demo');
+const DEMO_CAPTURE = DEMO && new URLSearchParams(location.search).has('capture');
+/** Is there a feed behind the numbers on screen? The demo supplies its own. */
+const linkOpen = () => DEMO || ws?.readyState === WebSocket.OPEN;
+const gatewayLive = () => linkOpen() && Date.now() - snapshotReceivedAt < 10000;
 
 // ---------------------------------------------------------------- render
 
@@ -133,7 +140,7 @@ const mlWindows = [];
 function renderML(cv) {
   const ml = cv.ml;
   const gatewayNow = snap.server.now + Date.now() - snapshotReceivedAt;
-  const fresh = ws?.readyState === WebSocket.OPEN && ml?.type === 'condition'
+  const fresh = linkOpen() && ml?.type === 'condition'
     && ml.data_quality === 'valid' && Number.isFinite(ml.end_ms)
     && gatewayNow - ml.end_ms <= 5000 && gatewayNow >= ml.end_ms - 1000;
   if (fresh && !mlWindows.some((w) => w.end_ms === ml.end_ms)) {
@@ -152,9 +159,9 @@ function renderML(cv) {
     $('mlScore').textContent = Number.isFinite(shown.anomaly_score) ? `${shown.anomaly_score.toFixed(1)} / 100` : '';
     $('mlDetail').textContent = `Held for three consecutive windows. ${shown.explanation ?? ''}`;
   } else {
-    $('mlStatus').textContent = ml?.status === 'WARMING_UP' && ws?.readyState === WebSocket.OPEN ? 'Collecting a full window' : 'Data unavailable';
+    $('mlStatus').textContent = ml?.status === 'WARMING_UP' && linkOpen() ? 'Collecting a full window' : 'Data unavailable';
     $('mlScore').textContent = '';
-    $('mlDetail').textContent = ws?.readyState !== WebSocket.OPEN ? 'Gateway connection interrupted.'
+    $('mlDetail').textContent = !linkOpen() ? 'Gateway connection interrupted.'
       : ml?.type === 'condition' ? 'Waiting for fresh readings from all three sensors.'
         : humanReason(ml?.reason ?? 'The ML service is unavailable.');
   }
@@ -446,7 +453,11 @@ function renderMotionStatus(reading = beltDrive()) {
   $('modelMotion').textContent = motionEnabled ? 'Pause motion' : 'Resume motion';
 }
 
+let motionFrozen = false;
 function scheduleMotion() {
+  // The demo recorder drives advanceMotion() itself so every frame is
+  // reproducible; a free-running rAF would make captures non-deterministic.
+  if (motionFrozen) return;
   if (motionRaf || !motionVisible || document.hidden || beltDrive().status !== 'moving') return;
   motionRaf = requestAnimationFrame(frame => {
     motionRaf = 0;
@@ -985,7 +996,9 @@ function buildLabels(cv, jointBands, q) {
       fill="${col}" pointer-events="none">${esc(b.id)}</text>`);
   }
 
-  if (!jointBands.length && !focusComp) {
+  // Demonstration mode scopes to the three sensors on the rig, so this
+  // operator empty-state prompt is not part of that story.
+  if (!jointBands.length && !focusComp && !DEMO) {
     out.push(`<text class="sch-label" x="436" y="414" text-anchor="middle" fill="#97a9b6"
       pointer-events="none">NO JOINT MARKER DETECTED YET</text>`);
   }
@@ -1267,6 +1280,23 @@ function moveCamera(target) {
   cameraAnimation = requestAnimationFrame(frame);
 }
 
+/**
+ * Camera pose that frames one component, using its actual projected bounds.
+ * Shared by selectComponent() and by demonstration mode, so the demo cannot
+ * drift away from the framing the product really uses.
+ */
+function focusTargetFor(id) {
+  const points = partPoints[id] ?? PART_ANCHOR[id]?.();
+  if (!points?.length) return null;
+  const min = [0, 1, 2].map(i => Math.min(...points.map(p => p[i])));
+  const max = [0, 1, 2].map(i => Math.max(...points.map(p => p[i])));
+  const target = { ...HOME, cx: 436, cy: 210,
+    tx: (min[0] + max[0]) / 2, ty: (min[1] + max[1]) / 2, tz: (min[2] + max[2]) / 2 };
+  const bounds = Scene3D.bounds(points, target);
+  target.focal *= Math.min(4.5, 570 / Math.max(bounds.w, 1), 255 / Math.max(bounds.h, 1));
+  return target;
+}
+
 function selectComponent(id) {
   if (!compIndex[id]) return;
   // Re-selecting the inspected part toggles back to the full conveyor,
@@ -1277,16 +1307,8 @@ function selectComponent(id) {
   }
   focusComp = id;
   hideCompTip();
-  const points = partPoints[id] ?? PART_ANCHOR[id]?.();
-  if (points?.length) {
-    const min = [0, 1, 2].map(i => Math.min(...points.map(p => p[i])));
-    const max = [0, 1, 2].map(i => Math.max(...points.map(p => p[i])));
-    const target = { ...HOME, cx: 436, cy: 210,
-      tx: (min[0] + max[0]) / 2, ty: (min[1] + max[1]) / 2, tz: (min[2] + max[2]) / 2 };
-    const bounds = Scene3D.bounds(points, target);
-    target.focal *= Math.min(4.5, 570 / Math.max(bounds.w, 1), 255 / Math.max(bounds.h, 1));
-    moveCamera(target);
-  }
+  const target = focusTargetFor(id);
+  if (target) moveCamera(target);
   for (const button of document.querySelectorAll('[data-view]')) button.setAttribute('aria-pressed', 'false');
   renderComponents(lastCv);
   requestDraw(false);
@@ -2040,4 +2062,29 @@ setInterval(() => { if (snap) render(); }, 1000); // keeps "ago" fields moving
 // The socket is opened even if the scene fails to wire up, so a broken
 // renderer never takes the numbers down with it.
 try { initSchematic(); } catch (err) { fatal('schematic setup', err); }
-connect();
+
+if (DEMO) {
+  const { startDemo } = await import('./demo-mode.js');
+  startDemo({
+    cam, HOME,
+    push: (s) => { snap = s; snapshotReceivedAt = Date.now(); render(); },
+    focusTarget: (id) => focusTargetFor(id),
+    drawStatic: () => requestDraw(false),
+    // Absolute belt position, in belt loops since the demo started.
+    // advanceMotion() integrates dt, so a frame would depend on which frames
+    // ran before it; setting the position outright keeps every frame pure in
+    // t and lets the recorder render any frame in any order.
+    setMotion: (loops) => {
+      const wrap = (v, period) => ((v % period) + period) % period;
+      const length = loopLength(M);
+      motion.at = null;
+      motion.phase = wrap(loops, 1);
+      motion.travel = loops * length;
+      motion.rotation = wrap(-loops * length / M.r, Math.PI * 2);
+      paintScene();
+    },
+    freezeMotion: (on) => { motionFrozen = on; if (on) resetMotionClock(); },
+  }, { capture: DEMO_CAPTURE }).catch((err) => fatal('demo mode', err));
+} else {
+  connect();
+}

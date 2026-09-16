@@ -16,7 +16,9 @@
     "demo": "./start-pravaah.sh",
     "demo:recording": "node tools/demo-recording.js",
     "pretest": "npm --prefix relay install --silent --no-audit --no-fund",
-    "test": "node --test server/*.test.js tools/*.test.js && cd relay && npm test"
+    "test": "node --test server/*.test.js tools/*.test.js && cd relay && npm test",
+    "record:demo": "node tools/record-demo.js --both",
+    "test:demo": "node --test tools/demo-mode.test.js"
   },
   "dependencies": {
     "@serialport/parser-readline": "^13.0.0",
@@ -24,5 +26,8 @@
     "mqtt": "^5.10.1",
     "serialport": "^13.0.0",
     "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.63.0"
   }
 }
