@@ -1,0 +1,130 @@
+/* PRAVAAH system architecture.
+   Single source for docs/diagrams/architecture.{svg,png}. Render with:
+     dot -Tsvg docs/diagrams/architecture.dot -o docs/diagrams/architecture.svg
+     dot -Tpng -Gdpi=200 docs/diagrams/architecture.dot -o docs/diagrams/architecture.png
+
+   Layout is top-to-bottom on purpose: the product IS a layered pipeline, and a
+   left-to-right graph stretched the gateway into an unreadable 5:1 strip.
+   The honesty rules in CLAUDE.md apply to this file too - anything not
+   instrumented on the rig today is dashed and says so. Do not solid-line a
+   sensor to make the slide look fuller. */
+digraph PRAVAAH {
+  graph [rankdir=TB, bgcolor="#ffffff", fontname="Helvetica", fontsize=11,
+         ranksep="0.55", nodesep="0.28", compound=true, newrank=true, pad="0.35",
+         labelloc="t", labeljust="l"];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10,
+         color="#5b6670", fillcolor="#ffffff", penwidth=1.1, margin="0.16,0.09"];
+  edge  [fontname="Helvetica", fontsize=8.5, color="#6b7680", fontcolor="#4a555e",
+         arrowsize=0.7, penwidth=1.0];
+
+  label=<<FONT POINT-SIZE="22"><B>PRAVAAH</B></FONT><FONT POINT-SIZE="22"> &#8212; conveyor belt joint &amp; splice integrity monitoring</FONT><BR ALIGN="LEFT"/><FONT POINT-SIZE="11" COLOR="#5b6670">SIH26008, Ministry of Steel &#183; sensors on the pilot rig &#8594; on-site gateway &#8594; dashboard, relay and phone<BR ALIGN="LEFT"/>Dashed = not instrumented, or off by default. Nothing in the live path fabricates a reading.<BR ALIGN="LEFT"/></FONT><BR ALIGN="LEFT"/>>;
+
+  /* ------------------------------------------------------------ on the belt */
+  subgraph cluster_rig {
+    label=<<B>1 &#183; ON THE CONVEYOR</B><FONT POINT-SIZE="9" COLOR="#5b6670">   pilot test rig, 1.2 m belt loop &#183; firmware pravaah-serial-node 0.2.2</FONT>>;
+    fontname="Helvetica"; fontsize=11; fontcolor="#2c5d92";
+    style="rounded,filled"; fillcolor="#f2f7fc"; color="#2c5d92"; penwidth=1.2; margin=14;
+
+    node [fillcolor="#e3eefa", color="#2c5d92"];
+    esp_vib   [label=<<B>ESP32 &#183; vibration</B><BR/><FONT POINT-SIZE="8.5">ADXL345<BR/>RMS, kurtosis, crest, XYZ</FONT>>];
+    esp_therm [label=<<B>ESP32 &#183; thermal</B><BR/><FONT POINT-SIZE="8.5">MLX90614 IR<BR/>surface + sensor-body temp</FONT>>];
+    esp_hall  [label=<<B>ESP32 &#183; speed / marker</B><BR/><FONT POINT-SIZE="8.5">Hall on GPIO27, one magnet per loop<BR/>belt speed, lap count, joint passage</FONT>>];
+
+    node [fillcolor="#ffffff", color="#9aa7b1", style="rounded,filled,dashed", fontcolor="#5b6670"];
+    cam [label=<<B>Camera node</B>  <FONT POINT-SIZE="8">not yet mounted</FONT><BR/><FONT POINT-SIZE="8.5">edge/vision_node.py &#183; ArUco tag = joint id<BR/>crack_length, opening, belt_offset</FONT>>];
+    ct  [label=<<B>Drive-end instruments</B>  <FONT POINT-SIZE="8">not fitted</FONT><BR/><FONT POINT-SIZE="8.5">SCT-013 CT (motor current),<BR/>right-hand marker sensor<BR/>&#8594; shown as NO SIGNAL, never as healthy</FONT>>];
+
+    { rank=same; esp_vib; esp_therm; esp_hall; cam; ct; }
+  }
+
+  /* -------------------------------------------------------------- transport */
+  subgraph cluster_link {
+    label=<<B>2 &#183; TRANSPORT</B>>;
+    fontname="Helvetica"; fontsize=11; fontcolor="#5b6670";
+    style="rounded,filled"; fillcolor="#f4f5f6"; color="#9aa7b1"; penwidth=1.2; margin=14;
+
+    bridge [label=<<B>serial-bridge.js</B> &#8212; USB serial JSON &#8594; MQTT<BR/><FONT POINT-SIZE="8.5">invents nothing; adds only the topic and <FONT FACE="Menlo">ts</FONT> on arrival (the nodes have no RTC)</FONT>>,
+            fillcolor="#eceef0", color="#5b6670"];
+    wifi   [label=<<B>beltguard_node (WiFi)</B>  <FONT POINT-SIZE="8">unused on this rig</FONT><BR/><FONT POINT-SIZE="8.5">publishes MQTT directly &#183; see KI-4</FONT>>,
+            style="rounded,filled,dashed", color="#9aa7b1", fontcolor="#5b6670"];
+    replay [label=<<B>replay-recording.js &#183; demo-recording.js</B>  <FONT POINT-SIZE="8">demo path</FONT><BR/><FONT POINT-SIZE="8.5">real recorded frames from <B>BeltData</B> (6 Sep run),<BR/>captured by record-session.js &#183; relay off, port 8812</FONT>>,
+            style="rounded,filled,dashed", color="#9aa7b1", fontcolor="#5b6670"];
+    { rank=same; bridge; wifi; replay; }
+  }
+
+  /* ---------------------------------------------------------------- gateway */
+  subgraph cluster_gw {
+    label=<<B>3 &#183; ON-SITE GATEWAY</B><FONT POINT-SIZE="9" COLOR="#5b6670">   one Node process on the plant laptop (server/index.js) &#183; broker + validator + database + web server &#183; fully functional with no internet</FONT>>;
+    fontname="Helvetica"; fontsize=11; fontcolor="#2f7a45";
+    style="rounded,filled"; fillcolor="#f2f9f4"; color="#2f7a45"; penwidth=1.2; margin=14;
+
+    node [fillcolor="#e2f1e7", color="#2f7a45"];
+    broker   [label=<<B>Embedded MQTT broker</B> (aedes) <FONT FACE="Menlo" POINT-SIZE="8.5">:1883</FONT><BR/><FONT FACE="Menlo" POINT-SIZE="8.5">beltguard/&#60;site&#62;/&#60;conveyor&#62;/{telemetry | joint | vision | node/+/status}</FONT>>];
+    validate [label=<<B>schema.js &#8212; validate</B><BR/><FONT POINT-SIZE="8.5">per-channel range check over 12 live channels<BR/>out-of-range is <B>rejected with a reason, never clamped</B></FONT>>];
+    rules    [label=<<B>rules.js &#8212; threshold engine</B><BR/><FONT POINT-SIZE="8.5">per-joint baseline learned over 20 clean laps:<BR/>marker drift, L/R asymmetry, impact RMS rise,<BR/>slip, thermal rise, vibration, tracking offset</FONT>>];
+    ml       [label=<<B>ml-worker.js</B> &#8594; <FONT FACE="Menlo" POINT-SIZE="8.5">ML/SIH-2026/ml/predict.py</FONT><BR/><FONT POINT-SIZE="8.5">Isolation Forest baseline model over 10 s windows<BR/>NORMAL / WATCH / WARNING / CRITICAL + anomaly score<BR/>deviation from baseline only &#8212; no fault mode,<BR/>no RUL, no failure probability</FONT>>];
+    health   [label=<<B>sensor-health.js &#183; components.js</B><BR/><FONT POINT-SIZE="8.5">node freshness: live / stale / offline<BR/>18-part conveyor roster, each part stating<BR/>what is measured and what is not</FONT>>];
+    alarm    [label=<<B>Alarms &amp; escalation</B><BR/><FONT POINT-SIZE="8.5">3-sample debounce &#183; headroom gauges before breach<BR/>ack / close with operator note</FONT>>];
+    store    [label=<<B>store.js &#8212; SQLite (WAL)</B>  <FONT POINT-SIZE="8">sole system of record</FONT><BR/><FONT POINT-SIZE="8.5">telemetry &#183; joint_pass &#183; joint_baseline &#183; analysis<BR/>alarms &#183; node_status &#183; maintenance &#183; rejects</FONT>>];
+    api      [label=<<B>HTTP + WebSocket</B> <FONT FACE="Menlo" POINT-SIZE="8.5">:8811</FONT><BR/><FONT FACE="Menlo" POINT-SIZE="8.5">/api/state &#183; /api/history &#183; /api/joint &#183; /api/alarms &#183; /api/contract</FONT>>];
+
+    { rank=same; health; rules; ml; }
+    { rank=same; alarm; store; }
+  }
+
+  /* ---------------------------------------------------------------- clients */
+  subgraph cluster_ops {
+    label=<<B>4 &#183; OPERATORS</B>>;
+    fontname="Helvetica"; fontsize=11; fontcolor="#6b4a9b";
+    style="rounded,filled"; fillcolor="#f7f4fb"; color="#6b4a9b"; penwidth=1.2; margin=14;
+
+    node [fillcolor="#efe8f7", color="#6b4a9b"];
+    dash  [label=<<B>Control-room dashboard</B> <FONT POINT-SIZE="8.5">web/ &#183; same LAN</FONT><BR/><FONT POINT-SIZE="8.5">3D digital twin of the troughed iron-ore conveyor,<BR/>alarm feed, ML panel, part roster with coverage gaps<BR/>every time shown in IST and labelled; exports stay UTC</FONT>>];
+    relay [label=<<B>Relay service</B> <FONT POINT-SIZE="8.5">relay/ &#183; api.sih.shubhang.dev</FONT><BR/><FONT POINT-SIZE="8.5">holds only the latest snapshot, in memory<BR/>marks it <FONT FACE="Menlo">stale</FONT> the moment the gateway goes quiet</FONT>>];
+    phone [label=<<B>Mobile app</B> <FONT POINT-SIZE="8.5">Expo / React Native, Android</FONT><BR/><FONT POINT-SIZE="8.5">live state from anywhere,<BR/>background alarm notifications</FONT>>];
+    web2  [label=<<B>Remote browser</B><BR/><FONT POINT-SIZE="8.5">read-only view of the same snapshot</FONT>>];
+
+    relaypub [label=<<B>relay-publisher.js</B>  <FONT POINT-SIZE="8">OFF unless RELAY_PUBLISH_SECRET is set</FONT><BR/><FONT POINT-SIZE="8.5">gateway dials <B>out</B>: no inbound port, no NAT rule,<BR/>no router access. Plant data stays on site by default</FONT>>,
+               style="rounded,filled,dashed", fillcolor="#ffffff", color="#9aa7b1", fontcolor="#5b6670"];
+    demom [label=<<B>?demo=1 scripted walkthrough</B> <FONT POINT-SIZE="8.5">web/demo-mode.js</FONT><BR/><FONT POINT-SIZE="8.5">the one fenced exception in the repo: invented numbers,<BR/>behind an unremovable SIMULATED DEMONSTRATION DATA chip</FONT>>,
+              style="rounded,filled,dashed", fillcolor="#ffffff", color="#9aa7b1", fontcolor="#5b6670"];
+
+    { rank=same; dash; demom; }
+    { rank=same; phone; web2; }
+  }
+
+  /* ------------------------------------------------------------------ edges */
+  esp_vib   -> bridge [label=" USB serial\l JSON lines, 2 Hz\l"];
+  esp_therm -> bridge;
+  esp_hall  -> bridge;
+  ct        -> bridge [style=dashed, color="#9aa7b1"];
+  cam       -> broker [label=" .../vision ", style=dashed, color="#9aa7b1"];
+
+  bridge -> broker [label=" MQTT :1883 "];
+  wifi   -> broker [style=dashed, color="#9aa7b1"];
+  replay -> broker [style=dashed, color="#9aa7b1"];
+
+  broker   -> validate [label=" raw frames "];
+  broker   -> health   [label=" node status "];
+  validate -> rules    [label=" accepted\l samples\l"];
+  validate -> ml       [label=" sensor\l windows\l"];
+  validate -> store    [label=" samples + rejects,\l each with its reason\l"];
+  store    -> rules    [label=" per-joint baseline ", style=dashed, constraint=false];
+  rules    -> alarm    [label=" breach "];
+  rules    -> store;
+  alarm    -> store;
+  alarm    -> api      [label=" escalation "];
+  store    -> api      [label=" history "];
+  ml       -> api      [label=" condition score ", constraint=false];
+  health   -> api      [label=" coverage ", constraint=false];
+
+  api      -> dash     [label=" WebSocket snapshot "];
+  dash     -> api      [label=" ack / close ", style=dashed, constraint=false];
+  api      -> relaypub;
+  relaypub -> relay    [label=" outbound WSS &#8594; /publish "];
+  relay    -> phone    [label=" wss /subscribe "];
+  relay    -> web2;
+  phone    -> relay    [label=" ack / close\l gated by RELAY_WRITE_TOKEN\l", style=dashed, constraint=false];
+  relay    -> relaypub [label=" commands routed back down,\l executed by the same code path\l as a local click\l", style=dashed, constraint=false];
+  demom    -> dash     [label=" overlays the real dashboard,\l scene and alarm formats\l", style=dashed, color="#9aa7b1", constraint=false];
+}
