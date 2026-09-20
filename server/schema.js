@@ -43,6 +43,14 @@ export const JOINT_CHANNELS = {
   opening:               { unit: 'mm', min: 0,   max: 200, label: 'Splice opening' },
   edge_separation:       { unit: 'mm', min: 0,   max: 200, label: 'Edge separation' },
   belt_offset:           { unit: 'mm', min: -500, max: 500, label: 'Lateral offset' },
+  // Near-black pixels in the belt band, in units of belt-width SQUARES (so
+  // 0.5 = half a W×W square of through-gap). Dimensionless: no mm calibration,
+  // and camera distance cancels. It is the one vision quantity that separated
+  // a damaged splice from the same splice repaired (2026-09-18,
+  // ConveryBelt/images/staple-joint); counting staples did not. Not bounded
+  // by 1 - the visible band is several W long. Only comparable between passes
+  // at one operating state, and against a limit measured on the same mount.
+  seam_open_area:        { unit: 'W²', min: 0,   max: 20,  label: 'Seam open area' },
 };
 
 export const OPERATING_STATES = ['unknown', 'stopped', 'starting', 'steady', 'stopping'];

@@ -12,11 +12,15 @@ WHAT IT MEASURES (and only publishes when it actually measured it):
   belt_offset      lateral displacement of the belt edge, mm
   crack_length     longest dark linear feature inside the joint window, mm
   opening          widest gap across the splice line, mm
+  seam_open_area   open area across the belt band, in belt-width squares.
+                   Dimensionless, so it is published even without a mm scale.
+                   Front-lit: near-black pixels. --backlit (an LED behind the
+                   belt): pixels lit THROUGH the belt - a far cleaner signal
   image_quality    Laplacian focus score, normalised - the dashboard uses this
                    to decide whether to trust the frame at all
 
 WHAT IT DOES NOT DO: it does not guess. If the fiducial is not found in a
-frame, nothing is published for that frame. If focus is below MIN_FOCUS the
+frame, nothing is published for that frame. If focus is below --min-focus the
 frame is dropped and counted. A missing measurement shows as NO SIGNAL on the
 dashboard, which is the truth; a zero would be a lie.
 
@@ -27,7 +31,7 @@ must not read as millimetres.
 
     pip install -r requirements.txt
     python vision_node.py --calibrate
-    python vision_node.py --camera 0 --mm-per-px 0.42
+    python vision_node.py --camera 0 --mm-per-px 0.42 --belt-band 406:1019
 
 Marker: print an ArUco 4x4_50 tag, laminate it, and bond it to the belt with
 belt-repair adhesive OUTSIDE the load-carrying area and clear of the splice
@@ -39,6 +43,7 @@ import argparse
 import json
 import os
 import time
+from collections import deque
 from datetime import datetime
 
 import cv2
@@ -53,7 +58,22 @@ NODE = os.environ.get("BELTGUARD_NODE", "vision-01")
 BROKER = os.environ.get("BELTGUARD_BROKER", "127.0.0.1")
 BROKER_PORT = int(os.environ.get("BELTGUARD_BROKER_PORT", "1883"))
 
-MIN_FOCUS = 60.0        # Laplacian variance below this = too blurred to measure
+# Laplacian variance below this is too blurred to measure. Set per rig with
+# --min-focus. Measured 2026-09-18: sharp 1080p frames of this dark green belt
+# score 10-20, and the earlier default of 60 dropped every single one. It is
+# scored on the belt band, not the whole frame, so a bright ceiling or a
+# ceiling fan in shot cannot inflate or sink it.
+DEFAULT_MIN_FOCUS = 8.0
+# Gray level below which a pixel counts as a through-gap when the belt is
+# front-lit. Absolute on purpose; see seam_open_area().
+DEFAULT_GAP_BLACK = 70
+# With --backlit, the level ABOVE which a pixel counts as light coming through
+# the belt. Saturation, on purpose: the LED seen through a gap clips the
+# sensor. A front light CAN clip it too - on the 2026-09-18 front-lit frames
+# glare on the glossy belt saturated 0.05-0.09 W^2, four times the alarm
+# limit - so any front light must be dim enough that the belt never
+# saturates. The node measures that floor itself and warns; see run().
+DEFAULT_GAP_BRIGHT = 240
 MIN_MARKER_GAP_S = 1.0  # ignore re-detections of the same passage
 EVIDENCE_DIR = os.path.join(os.path.dirname(__file__), "..", "data", "evidence")
 
@@ -65,24 +85,37 @@ def focus_score(gray):
     return float(cv2.Laplacian(gray, cv2.CV_64F).var())
 
 
-def find_belt_edges(gray):
+def find_belt_edges(gray, search=None):
     """
-    Return (left_x, right_x) of the belt edges in pixels, or None.
+    Return (top_y, bottom_y) of the belt edges in pixel rows, or None.
 
     Assumes the belt runs left-to-right across the frame with the background
     darker or lighter than the belt. Column-wise gradient energy gives the two
     strongest horizontal boundaries.
+
+    `search` = (y0, y1) confines the search to rows near a configured belt
+    band. Unconfined, the strongest boundaries in a real mount were the frame
+    rail above the belt and the pulley below it - off by 244 and 606 px on the
+    2026-09-18 repaired-joint frames - so an unconfined result is only a guess.
     """
     blur = cv2.GaussianBlur(gray, (5, 5), 0)
     sobel_y = np.abs(cv2.Sobel(blur, cv2.CV_64F, 0, 1, ksize=3))
     row_energy = sobel_y.sum(axis=1)
+    if search is not None:
+        y0, y1 = max(0, int(search[0])), min(len(row_energy), int(search[1]))
+        kept = np.zeros_like(row_energy)
+        kept[y0:y1] = row_energy[y0:y1]
+        row_energy = kept
+        min_sep = (y1 - y0) * 0.5
+    else:
+        min_sep = gray.shape[0] * 0.2
     if row_energy.max() < 1e-6:
         return None
     # Two strongest rows, far enough apart to be opposite edges.
     order = np.argsort(row_energy)[::-1]
     top = int(order[0])
     for cand in order[1:]:
-        if abs(int(cand) - top) > gray.shape[0] * 0.2:
+        if abs(int(cand) - top) > min_sep:
             bottom = int(cand)
             return (min(top, bottom), max(top, bottom))
     return None
@@ -129,6 +162,67 @@ def crack_metrics(roi_gray, mm_per_px):
     return best_len * mm_per_px, best_open * mm_per_px, conf
 
 
+def seam_open_area(gray, top, bottom, black, bright_frame=None, bright=DEFAULT_GAP_BRIGHT):
+    """
+    Open area across the belt band, in units of belt-width SQUARES.
+
+    Front-lit (bright_frame is None): near-black pixels, as described below.
+
+    Backlit (bright_frame is the BGR frame): pixels whose brightest colour
+    channel exceeds `bright`. Only light passing THROUGH the belt can do that,
+    so a sound joint reads near zero and the shadow floor of the front-lit
+    method disappears. The brightest channel is used so the LED colour does
+    not matter. No column filter here: the lit seam columns are exactly the
+    ones a brightness filter would throw away, so the mount must frame the
+    band on belt alone - which --belt-band already demands.
+
+    Near-black, front-lit version:
+
+    No seam localisation, on purpose. Locating the seam on a motion-smeared
+    frame proved unreliable - half the damaged running frames found nothing -
+    while counting every near-black pixel across the band separated a damaged
+    splice from the same splice repaired by x2.55 with no overlap
+    (ConveryBelt/images/staple-joint, 2026-09-18). The threshold is ABSOLUTE
+    because a through-gap is near-black whatever the lighting; shadows are
+    mid-dark and defeat any threshold relative to belt brightness. Columns
+    whose brightness is far from the band median are frame, pulley or
+    background rather than belt, and are excluded.
+
+    The result carries a floor from shadow and dirt along the visible band, so
+    the limit in config.js is per mount: re-measure a sound joint if the
+    camera moves. Returns None when there is too little belt to judge.
+    """
+    width = bottom - top
+    if width < 20:
+        return None
+    if bright_frame is not None:
+        lit = bright_frame[top:bottom, :, :].max(axis=2) > bright
+        return float(lit.sum()) / float(width * width)
+    band = gray[top:bottom, :].astype(np.float32)
+    median = float(np.median(band))
+    if median <= 0:
+        return None
+    col_mean = band.mean(axis=0)
+    cols = np.where((col_mean > 0.6 * median) & (col_mean < 1.6 * median))[0]
+    if len(cols) < width:          # less than one belt-width of belt in view
+        return None
+    dark = band[:, cols] < black
+    return float(dark.sum()) / float(width * width)
+
+
+def parse_band(text):
+    """'TOP:BOTTOM' pixel rows -> (top, bottom), or None when not given."""
+    if text is None:
+        return None
+    try:
+        top, bottom = (int(v) for v in text.split(":"))
+    except ValueError:
+        raise SystemExit(f"--belt-band must be TOP:BOTTOM in pixel rows, got {text!r}")
+    if bottom - top < 20:
+        raise SystemExit("--belt-band: bottom must be at least 20 rows below top")
+    return (top, bottom)
+
+
 # ------------------------------------------------------------------- runner
 
 def run(args):
@@ -150,7 +244,7 @@ def run(args):
     client.connect(args.broker, args.port, 30)
     client.loop_start()
     client.publish(status_topic, json.dumps({
-        "online": True, "node": NODE, "firmware": "vision_node.py 0.1.0",
+        "online": True, "node": NODE, "firmware": "vision_node.py 0.2.0",
     }), qos=1, retain=True)
 
     vision_topic = f"beltguard/{SITE}/{CONVEYOR}/vision"
@@ -160,10 +254,43 @@ def run(args):
     lap = {}
     dropped_blur = 0
     frames = 0
+    # Backlit passes wait here until their window closes; see below.
+    pending = []
+    # Backlit floor: transmitted-area readings from frames with no pass open.
+    # Light reaching the sensor with no joint in view cannot be a gap - it is
+    # the strip showing past a belt edge, or a front light saturating the belt
+    # - and it inflates every pass. The median over ~30 s ignores the brief
+    # flashes of real seam light and keeps only what is always there.
+    floor = deque(maxlen=900)
+    FLOOR_WARN = 0.001   # a tenth of the sound bench joint's own per-pass peak
+
+    def finish_pass(p):
+        """Write the evidence frame, publish, log. One place for both modes."""
+        payload = p["payload"]
+        if p["area"] is not None and p["area"] >= 0:
+            payload["seam_open_area"] = round(p["area"], 4)
+        stamp = datetime.fromtimestamp(p["frame_ts"]).strftime("%Y%m%d-%H%M%S")
+        name = f"{p['joint_id']}_{stamp}.jpg"
+        cv2.imwrite(os.path.join(EVIDENCE_DIR, name),
+                    p["frame"], [cv2.IMWRITE_JPEG_QUALITY, 82])
+        payload["evidence_frame"] = f"/evidence/{name}"
+        client.publish(vision_topic, json.dumps(payload), qos=0)
+        print(f"  {p['joint_id']} lap {payload['lap']:>3}  "
+              f"focus {p['focus']:6.1f}  "
+              f"crack {payload.get('crack_length', '--')}  "
+              f"seam {payload.get('seam_open_area', '--')}  "
+              f"offset {payload.get('belt_offset', '--')}")
 
     print(f"vision node up. broker {args.broker}:{args.port}  topic {vision_topic}")
     print(f"scale {args.mm_per_px} mm/px" if args.units == "mm"
           else "UNCALIBRATED - publishing pixels; do NOT read these as mm")
+    if args.belt_band:
+        print(f"belt band rows {args.belt_band[0]}-{args.belt_band[1]}"
+              + (f", backlit: peak of pixels brighter than {args.gap_bright} over {args.pass_window:.1f} s per pass" if args.backlit
+                 else f", front-lit: counting pixels darker than {args.gap_black}"))
+    else:
+        print("no --belt-band: seam_open_area SUPPRESSED. Read the belt's top and "
+              "bottom rows off --calibrate and pass --belt-band TOP:BOTTOM.")
 
     try:
         while True:
@@ -172,10 +299,38 @@ def run(args):
                 time.sleep(0.05)
                 continue
             frames += 1
+            now = time.time()
             gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
 
-            f = focus_score(gray)
-            if f < MIN_FOCUS:
+            # Backlit passes publish the PEAK transmitted area over a short
+            # window after the tag is seen, with the peak frame as evidence.
+            # The seam only saturates for a frame or so, while it sits directly
+            # between the strip and the lens, and that is usually NOT the frame
+            # the tag was detected in: on the bench a sound joint peaked at
+            # 0.005 W^2 for one frame and read 0 either side. A single-frame
+            # reading would call a leaking joint sound. Runs before the focus
+            # gate on purpose - a blurred frame still shows the light.
+            if pending:
+                area = seam_open_area(gray, args.belt_band[0], args.belt_band[1], args.gap_black,
+                                      bright_frame=frame, bright=args.gap_bright)
+                for p in pending:
+                    if area is not None and area > p["area"]:
+                        p["area"], p["frame"], p["frame_ts"] = area, frame.copy(), now
+                for p in [p for p in pending if now >= p["until"]]:
+                    pending.remove(p)
+                    finish_pass(p)
+            elif args.backlit and args.belt_band:
+                floor.append(seam_open_area(gray, args.belt_band[0], args.belt_band[1], args.gap_black,
+                                            bright_frame=frame, bright=args.gap_bright) or 0.0)
+
+            # Belt band first: focus is judged on the belt alone. A configured
+            # --belt-band wins, and confines the edge search so the frame rail
+            # cannot pass for a belt edge.
+            edges = find_belt_edges(gray, args.belt_search)
+            auto = edges is not None and edges[1] - edges[0] > 20
+            band = args.belt_band or (edges if auto else None)
+            f = focus_score(gray[band[0]:band[1]] if band else gray)
+            if f < args.min_focus:
                 dropped_blur += 1
                 continue
 
@@ -183,7 +338,6 @@ def run(args):
             if ids is None or len(ids) == 0:
                 continue
 
-            now = time.time()
             for c, marker_id in zip(corners, ids.flatten()):
                 joint_id = f"J{int(marker_id):02d}"
                 if now - last_seen.get(joint_id, 0) < MIN_MARKER_GAP_S:
@@ -200,7 +354,8 @@ def run(args):
                     "node": NODE,
                     "joint_id": joint_id,
                     "lap": lap[joint_id],
-                    "image_quality": round(min(f / 300.0, 1.0), 3),
+                    # 1.0 at five times the blur gate; the gate itself is per rig.
+                    "image_quality": round(min(f / (5.0 * args.min_focus), 1.0), 3),
                 }
 
                 # Scale: prefer the marker's known physical size when given -
@@ -213,7 +368,6 @@ def run(args):
                     payload["scale_source"] = "fixed"
 
                 # Lateral tracking: belt centre vs the frame's reference centre.
-                edges = find_belt_edges(gray)
                 if edges is not None:
                     belt_centre = (edges[0] + edges[1]) / 2.0
                     ref = args.reference_centre if args.reference_centre else gray.shape[0] / 2.0
@@ -232,25 +386,40 @@ def run(args):
                     payload["opening"] = round(opening, 3)
                     payload["cv_confidence"] = round(conf, 2)
 
+                # Seam open area needs the CONFIGURED band: the automatic edge
+                # search was wrong by hundreds of px on some frames, and a
+                # wrong band is a made-up number. Dimensionless, so it is
+                # published with or without a mm calibration.
+                pass_ = {"payload": payload, "joint_id": joint_id, "focus": f,
+                         "frame": frame, "frame_ts": now, "area": None}
+                if args.belt_band and args.backlit:
+                    # Hold it open: the peak is taken over the window above.
+                    # Starts at 0 with the tag frame, so a joint that never
+                    # lights up publishes 0.0 with the tag as its evidence
+                    # rather than an unlit black frame.
+                    pass_.update(area=0.0, frame=frame.copy(), until=now + args.pass_window)
+                    pending.append(pass_)
+                    continue
+                if args.belt_band:
+                    pass_["area"] = seam_open_area(gray, args.belt_band[0], args.belt_band[1], args.gap_black)
                 # Evidence frame, so an inspector can check the machine's claim.
-                stamp = datetime.fromtimestamp(now).strftime("%Y%m%d-%H%M%S")
-                name = f"{joint_id}_{stamp}.jpg"
-                cv2.imwrite(os.path.join(EVIDENCE_DIR, name),
-                            frame, [cv2.IMWRITE_JPEG_QUALITY, 82])
-                payload["evidence_frame"] = f"/evidence/{name}"
-
-                client.publish(vision_topic, json.dumps(payload), qos=0)
-                print(f"  {joint_id} lap {lap[joint_id]:>3}  "
-                      f"focus {f:6.1f}  "
-                      f"crack {payload.get('crack_length', '--')}  "
-                      f"offset {payload.get('belt_offset', '--')}")
+                finish_pass(pass_)
 
             if frames % 600 == 0:
-                print(f"  [{frames} frames, {dropped_blur} dropped for blur]")
+                line = f"  [{frames} frames, {dropped_blur} dropped for blur"
+                if floor:
+                    med = float(np.median(floor))
+                    line += f", backlit floor {med:.4f} W^2"
+                    if med > FLOOR_WARN:
+                        line += (f"  WARNING: light with no joint in view - the strip shows past a "
+                                 f"belt edge or the front light saturates the belt; readings are inflated")
+                print(line + "]")
 
     except KeyboardInterrupt:
         pass
     finally:
+        for p in pending:          # a pass caught mid-window still counts
+            finish_pass(p)
         client.publish(status_topic, json.dumps({"online": False}), qos=1, retain=True)
         time.sleep(0.3)
         client.loop_stop()
@@ -268,6 +437,7 @@ def calibrate(args):
     def on_click(event, x, y, flags, param):
         if event == cv2.EVENT_LBUTTONDOWN:
             pts.append((x, y))
+            print(f"  click at row {y}, col {x}")
 
     cv2.namedWindow("calibrate")
     cv2.setMouseCallback("calibrate", on_click)
@@ -286,7 +456,7 @@ def calibrate(args):
             cv2.putText(frame, f"{d:.1f} px", (12, 30),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 220, 255), 2)
         g = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-        cv2.putText(frame, f"focus {focus_score(g):.0f} (need > {MIN_FOCUS:.0f})",
+        cv2.putText(frame, f"focus {focus_score(g):.0f} (need > {args.min_focus:.0f})",
                     (12, 60), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (120, 255, 160), 2)
         cv2.imshow("calibrate", frame)
         if cv2.waitKey(1) & 0xFF == ord("q"):
@@ -299,6 +469,9 @@ def calibrate(args):
         print(f"\n  pixels between your two clicks: {d:.2f}")
         print(f"  divide your known distance in mm by that, then run with:")
         print(f"     --mm-per-px <known_mm / {d:.2f}>")
+        ys = sorted(p[1] for p in pts)
+        print(f"  if those clicks were on the belt's two EDGES, the belt band is:")
+        print(f"     --belt-band {ys[0]}:{ys[-1]}")
     else:
         print("\n  no two points clicked; nothing to compute.")
 
@@ -320,8 +493,23 @@ if __name__ == "__main__":
                    help="pixel row of the belt centre when tracking is correct")
     p.add_argument("--window", type=float, default=1.6,
                    help="joint inspection window as a multiple of marker size")
+    p.add_argument("--belt-band", default=None,
+                   help="TOP:BOTTOM pixel rows of the belt on this fixed mount; required for seam_open_area")
+    p.add_argument("--min-focus", type=float, default=DEFAULT_MIN_FOCUS,
+                   help="Laplacian variance of the belt band below which a frame is dropped as blurred")
+    p.add_argument("--gap-black", type=int, default=DEFAULT_GAP_BLACK,
+                   help="front-lit: gray level below which a pixel counts as through-gap for seam_open_area")
+    p.add_argument("--backlit", action="store_true",
+                   help="an LED behind the belt lights gaps from behind; count lit pixels instead of dark ones")
+    p.add_argument("--gap-bright", type=int, default=DEFAULT_GAP_BRIGHT,
+                   help="backlit: brightest-channel level above which a pixel counts as light through the belt")
+    p.add_argument("--pass-window-s", dest="pass_window", type=float, default=0.6,
+                   help="backlit: seconds after the tag is seen during which the seam must cross the strip; the peak is published")
     p.add_argument("--calibrate", action="store_true")
     args = p.parse_args()
+    args.belt_band = parse_band(args.belt_band)
+    # Edge search window for belt_offset: the band plus a tracking margin.
+    args.belt_search = (args.belt_band[0] - 40, args.belt_band[1] + 40) if args.belt_band else None
 
     if args.calibrate:
         calibrate(args)

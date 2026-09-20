@@ -111,3 +111,11 @@ test('an escalation re-alerts even after the operator acknowledged the alarm', (
   // An unknown level cannot masquerade as an escalation.
   assert.equal(alarmAlert(alarmStates(acked), [{ id: 1, level: 'bogus', message: 'x', ack_ts: 1000 }]), false);
 });
+
+test('the splice rules have operator titles and name the whole permanent gap', () => {
+  assert.equal(ruleTitle('seam_opening'), 'Splice opening');
+  assert.equal(ruleTitle('seam_growth'), 'Splice opening is widening');
+  assert.match(gapReason('seam_opening', 'needs seamOpenAreaLimit in config'), /open-area limit/);
+  // A transient gap keeps the gateway's own words, so nobody is told to buy a camera that is fitted.
+  assert.equal(gapReason('seam_opening', 'needs seam_open_area from the vision node'), 'needs seam_open_area from the vision node');
+});

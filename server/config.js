@@ -129,6 +129,21 @@ export default {
         // random. Below this RMS the crest rule reports nothing rather than
         // raising an alarm about a stationary machine.
         vibrationCrestMinRmsG: 0.05,
+        // Seam open area (vision), in belt-width squares - ABSOLUTE, like the
+        // vibration limits, and PER MOUNT. This rig is now BACKLIT (an LED
+        // strip inside the loop, vision_node.py --backlit): only light passing
+        // THROUGH the belt counts, so a sound joint reads near zero. Measured
+        // 2026-09-18, ConveryBelt/images/staple-joint/2026-09-18-repaired-backlit:
+        // the repaired splice peaked at 0.0018-0.0052 per pass over 8 passes,
+        // 0.0001 between passes. 0.02 is a SENSITIVITY CHOICE, not a measured
+        // rupture: x3.8 above the worst sound pass, and on a 62 mm belt it is a
+        // 1.2 mm opening across the full width, or a 12 mm gap over a tenth of
+        // it. The joint we photographed ruptured with a 12 mm gap, which would
+        // read ~0.19. The graded damage series is what will calibrate this.
+        // For the record, FRONT-LIT (no LED) on the same mount the sound joint
+        // read 0.34-0.44 and the damaged one 1.12-1.75, limit 0.7 - the floor
+        // there is shadow along the visible band, which is why backlit is better.
+        seamOpenAreaLimit: 0.02,
         // A planned-inspection alarm needs the breach on this many CONSECUTIVE
         // new samples of the rule's channel (nodes publish every 500 ms, so 3
         // is 1.5 s). The 6 Sept healthy run had two single-frame crest spikes

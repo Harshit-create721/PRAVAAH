@@ -79,6 +79,12 @@ export class Store {
     for (const channel of TELEM_COLS) {
       if (!existing.has(channel)) this.db.exec(`ALTER TABLE telemetry ADD COLUMN ${channel} REAL`);
     }
+    // Same for joint passes. seam_open_area arrived on 2026-09-18 with 3,000
+    // passes already on disk; without this the first INSERT would fail.
+    const jointExisting = new Set(this.db.prepare('PRAGMA table_info(joint_pass)').all().map((c) => c.name));
+    for (const channel of JOINT_COLS) {
+      if (!jointExisting.has(channel)) this.db.exec(`ALTER TABLE joint_pass ADD COLUMN ${channel} REAL`);
+    }
   }
 
   #prepare() {

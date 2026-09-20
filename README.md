@@ -118,7 +118,7 @@ this dashboard and what breaks without it.
 | 5 | **ADXL345** | 1–2 | 135–175 ea | `vibration_*`, `event_vibration_*` | No impact signature at joint passage. |
 | 6 | **SCT-013-000 split-core CT** + burden/bias board | 1 | 399–448 | `motor_current_rms` | No load context; can't separate a heavy load from a fault. |
 | 7 | **MLX90614** IR temp | 1 | 599–1062 | `temperature`, `ambient` | No thermal rule. Lowest priority of the six. |
-| 8 | **USB webcam** + fixed mount + LED bar | 1 | 0–650 | `crack_length`, `opening`, `belt_offset` | No visual evidence for a technician to check. |
+| 8 | **USB webcam** + fixed mount + LED bar | 1 | 0–650 | `crack_length`, `opening`, `seam_open_area`, `belt_offset` | No visual evidence for a technician to check. |
 | 9 | **ArUco 4×4_50 tags**, laminated | 1 per joint | ~0 | joint identity | Joints can't be told apart. |
 | 10 | Enclosure, DIN rail, shielded cable, ferrules, 5 V PSU | 1 set | 1500–4000 | — | Works on the bench, fails in the plant. |
 
@@ -252,13 +252,44 @@ python edge/vision_node.py --calibrate
 Click two points a known distance apart on a ruler laid in the belt plane, then:
 
 ```bash
-python edge/vision_node.py --marker-mm 40 --reference-centre 360
+python edge/vision_node.py --marker-mm 40 --reference-centre 360 --belt-band 406:1019
 ```
 
 `--marker-mm` is the printed side length of your ArUco tag and gives a scale
 measured in every frame, so the numbers survive the camera being nudged.
 Without a scale the node **suppresses** its millimetre outputs rather than
 publishing pixel counts that look like millimetres.
+
+`--belt-band TOP:BOTTOM` is the belt's pixel rows on this fixed mount; click
+the two belt edges in `--calibrate` and it prints the value. It is required
+for `seam_open_area`: the automatic edge search can lock onto the frame rail
+instead of the belt, and a wrong band would be a made-up number, so without it
+that channel is suppressed too. The limit for it (`seamOpenAreaLimit` in
+`server/config.js`) is per mount — re-measure a sound joint if the camera moves.
+
+**Backlight the seam if you can.** An LED strip inside the loop, behind the
+belt from the camera, turns a through-gap into bright light on a black belt:
+
+```bash
+python edge/vision_node.py --marker-mm 40 --belt-band 380:840 --backlit
+```
+
+Only light passing *through* the belt counts, so a sound joint reads near
+zero and the shadow floor of the front-lit measurement disappears. Two things
+matter: the strip must not overhang either belt edge in the camera's view —
+the belt narrows at a splice and wanders when it tracks, and light *around*
+the belt would be counted as light *through* it — and `--belt-band` should sit
+a little inside both edges for the same reason. Because the seam only lights
+up for a frame or two as it crosses the strip, the node holds each pass open
+for `--pass-window-s` (default 0.6 s) and publishes the peak, with the peak
+frame as the evidence image.
+
+Any front light must be **dim** — the ArUco tag needs contrast, not
+brightness. A lamp that makes the glossy belt saturate is counted as light
+through the belt: on the bench that read 0.05–0.09 W², four times the alarm
+limit. The node measures this itself as the *backlit floor* (light seen with
+no joint in view) and prints a warning with its frame count if it is not
+near zero. Get the floor to ~0 before trusting any pass.
 
 ---
 
@@ -300,7 +331,7 @@ from `server/config.js`; the live version is served at
 
 ```json
 { "ts": 1756012345690, "node": "vision-01", "joint_id": "J01", "lap": 214,
-  "belt_offset": -4.2, "crack_length": 12.4, "opening": 1.1,
+  "belt_offset": -4.2, "crack_length": 12.4, "opening": 1.1, "seam_open_area": 0.41,
   "image_quality": 0.91, "cv_confidence": 0.86,
   "evidence_frame": "/evidence/J01_20260824-201530.jpg" }
 ```

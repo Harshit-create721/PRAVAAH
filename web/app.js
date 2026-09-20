@@ -1946,6 +1946,7 @@ async function refreshDrawer(cv) {
     ['event_vibration_peak', 'Impact peak', 'g', 3],
     ['crack_length', 'Crack', 'mm', 1],
     ['opening', 'Opening', 'mm', 2],
+    ['seam_open_area', 'Seam open', 'W²', 3],
     ['edge_separation', 'Edge sep.', 'mm', 2],
     ['belt_offset', 'Offset', 'mm', 1],
   ];

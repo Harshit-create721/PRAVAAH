@@ -215,6 +215,56 @@ export function evaluateJointPass(store, conveyor, pass) {
     skipped.push({ rule: 'crack_growth', why: 'needs crack_length from the vision node' });
   }
 
+  // 6. Seam open area -> the splice is separating. ABSOLUTE, not baseline-
+  //    relative, unlike the rules above: a sound joint reads ~0.001, and a
+  //    ratio against a near-zero baseline fires on noise. The limit is a
+  //    measured number in config with the same caveat as vibrationRmsG. The
+  //    gateway forwards this channel only at steady belt speed - the same open
+  //    joint read 0.052 stopped and 0.020 running, because motion blur
+  //    lightens the gap - so the limit is only meaningful at one state.
+  if (Number.isFinite(v.seam_open_area)) {
+    if (!Number.isFinite(th.seamOpenAreaLimit) || th.seamOpenAreaLimit <= 0) {
+      skipped.push({ rule: 'seam_opening', why: 'needs seamOpenAreaLimit in config' });
+    } else {
+      take(gauge({
+        rule: 'seam_opening', family: 'joint_degradation', component: comp,
+        value: v.seam_open_area, limit: th.seamOpenAreaLimit, unit: '',
+        message: `Seam open area ${fmt(v.seam_open_area, 4)} of belt width² (limit ${fmt(th.seamOpenAreaLimit, 4)})`,
+        measured: { open_area: v.seam_open_area, limit: th.seamOpenAreaLimit },
+      }));
+    }
+
+    // 7. Seam opening trend across passes -> the precursor to rupture. No
+    //    configured limit: the fit's own noise floor is the limit. The slope
+    //    must exceed twice its standard error (trend()'s `significant`) AND be
+    //    positive - a seam closing up is not a fault. As with crack_growth,
+    //    measurable widening is urgent whatever the ratio says.
+    const hist = store.jointHistory(cid, pass.joint_id, 60)
+      .filter((r) => Number.isFinite(r.seam_open_area) && Number.isFinite(r.lap))
+      .map((r) => [r.lap, r.seam_open_area]);
+    const t = trend(hist);
+    if (t === null) {
+      skipped.push({ rule: 'seam_growth', why: `needs ${MIN_TREND_SAMPLES} measured passes (have ${hist.length})` });
+    } else if (t.slope <= 0) {
+      skipped.push({ rule: 'seam_growth', why: `not widening (slope ${fmt(t.slope, 5)}/lap)` });
+    } else if (!t.significant) {
+      skipped.push({ rule: 'seam_growth', why: `slope ${fmt(t.slope, 5)}/lap is within measurement noise (±${fmt(2 * t.stderr, 5)})` });
+    } else {
+      const m = take(gauge({
+        rule: 'seam_growth', family: 'joint_degradation', component: comp,
+        value: t.slope, limit: 2 * t.stderr, unit: '/lap',
+        message: `Seam opening widening ${fmt(t.slope, 5)} ± ${fmt(t.stderr, 5)} per lap over ${t.n} passes (now ${fmt(v.seam_open_area, 4)})`,
+        measured: { open_area: v.seam_open_area, growth_per_lap: t.slope, stderr_per_lap: t.stderr, samples: t.n },
+      }));
+      m.level = 'urgent_inspection';
+      findings[findings.length - 1].level = 'urgent_inspection';
+      risk = worse(risk, 'urgent_inspection');
+    }
+  } else {
+    skipped.push({ rule: 'seam_opening', why: 'needs seam_open_area from the vision node' });
+    skipped.push({ rule: 'seam_growth', why: 'needs seam_open_area from the vision node' });
+  }
+
   return { findings, metrics, risk, skipped };
 }
 

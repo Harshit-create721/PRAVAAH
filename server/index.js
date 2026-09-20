@@ -233,6 +233,17 @@ function onJointPass(cv, payload, raw, source) {
     cv.counters.rejects++;
   }
 
+  // Seam open area is only comparable between passes at ONE operating state:
+  // the same open joint measured 0.052 stopped and 0.020 running, because
+  // motion blur lightens the gap. The limit and the trend assume steady speed,
+  // so at any other state - including 'unknown', which means no belt_speed
+  // sensor - the value is logged as a reject and never stored or baselined.
+  if (source === 'vision' && Number.isFinite(r.values.seam_open_area) && cv.operating_state !== 'steady') {
+    store.reject('vision', `seam_open_area=${r.values.seam_open_area} discarded: belt ${cv.operating_state}, only comparable at steady speed`, raw);
+    cv.counters.rejects++;
+    delete r.values.seam_open_area;
+  }
+
   const rec = {
     ts: r.ts, conveyor: cv.id, joint_id: jointId,
     lap: Number.isFinite(payload.lap) ? payload.lap : null,

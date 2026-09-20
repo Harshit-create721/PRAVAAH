@@ -108,6 +108,8 @@ export const RULE_TEXT = {
   speed_deviation: { title: 'Drive speed deviation', action: 'Check the drive setpoint, belt tension and load.', needs: 'Needs a motor speed sensor and the normal running speed in the asset settings.' },
   marker_asymmetry: { title: 'Joint running unevenly', action: 'Inspect the splice for one-sided stretch and check belt tracking.' },
   belt_offset: { title: 'Belt off-track', action: 'Check tracking: idler alignment, loading position and belt tension.' },
+  seam_opening: { title: 'Splice opening', action: 'Inspect the splice for loose or missing fasteners and separating belt ends; compare the evidence frame with the last good pass.', needs: 'Needs the vision node, a belt speed sensor, and a measured seam open-area limit in the asset settings.' },
+  seam_growth: { title: 'Splice opening is widening', action: 'Plan a splice repair before it parts: the opening is growing pass over pass.' },
 };
 export const ruleTitle = (rule) => RULE_TEXT[rule]?.title
   ?? String(rule ?? 'Rule').replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
