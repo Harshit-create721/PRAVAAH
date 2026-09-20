@@ -230,3 +230,133 @@ Archives exclude `node_modules`, `ML/SIH-2026/.venv`, `__pycache__`, `BeltData/`
 - Measure the rig's healthy crest/RMS distribution and set `vibrationCrest` / `vibrationRmsG` from it.
 - Decided 14 Sept: `model: 'mining'` is the default. Switch CV-01 to `model: 'bench'` in `server/config.js` if a demo must show the actual rig.
 - Vision sensor: camera model, mount point, `edge/vision_node.py` path.
+
+---
+
+## 8. 2026-09-18 — joint rupture detection: seam open area (vision → rules → alarm)
+
+**What changed**
+- `server/schema.js`: new joint channel `seam_open_area` (unit W², range 0–20). Near-black
+  pixels in the belt band ÷ belt_width_px². Dimensionless; not bounded by 1.
+- `server/store.js`: `joint_pass` now gains missing channel columns on start (mirrors the
+  telemetry migration). Verified on a copy of the live `data/beltguard.db`: column added,
+  3,026 passes intact, insert works.
+- `server/rules.js`: `seam_opening` (ABSOLUTE limit `seamOpenAreaLimit`, not baseline-relative —
+  a sound joint reads ~0.4 and ratios against that fire on noise) and `seam_growth` (trend over
+  passes; gate is the fit's own 2×stderr noise floor, slope must be positive; measurable
+  widening is urgent, like `crack_growth`).
+- `server/index.js`: vision `seam_open_area` is dropped (logged as a reject) unless the belt is
+  `steady`. The same open joint read 0.052 stopped vs 0.020 running (area-fraction metric) —
+  motion blur lightens the gap — so the limit only means something at one operating state.
+  Needs `belt_speed`; with no speed sensor the state is `unknown` and the channel never enters.
+- `server/config.js`: `seamOpenAreaLimit: 0.7`, measured on the UVC mount (repaired 0.39–0.43,
+  damaged 1.13–1.32 running). Per-mount, like every absolute limit.
+- `web/dashboard-ui.js` / `web/app.js`: operator wording for both rules; drawer readout.
+- `edge/vision_node.py` 0.2.0: `seam_open_area()`; `--belt-band TOP:BOTTOM` (REQUIRED for the
+  channel — the automatic edge search locked onto the frame rail by 244–606 px on real frames,
+  so an auto band is a made-up number; `--calibrate` now prints the rows to use); edge search
+  for `belt_offset` confined near the band; `--min-focus` default 8.0 on the belt band (old 60
+  dropped every frame of this dark belt; sharp frames score 9.7–20); `--gap-black 70`.
+- Tests: `server/rules.test.js` (4), `server/store.test.js` (1, legacy-DB migration),
+  `tools/dashboard-helpers.test.js` (+1). Suites: 77 gateway/tool, 49 relay, 84 scene3d — all pass.
+
+**Evidence** `ConveryBelt/images/staple-joint/` (untracked): damaged stopped, damaged running,
+repaired running, each with NOTES.md. Camera moved between damaged and repaired sets.
+
+**What did NOT work, so nobody retries it**
+- Staple COUNTING: 7–10 on twelve identical frames of a stopped belt (truth 10), 0–2 running.
+- Localised seam windows: seam localisation fails on smeared frames (half returned 0).
+- Darkness thresholds relative to belt brightness: count shadows; all overlapped.
+- Gap unevenness (std/mean): ill-conditioned near zero; repaired scored *more* uneven.
+- "No motion blur" (first measurement): wrong metric (gradient-peak width floors at 1 px).
+  Real smear is ~1 mm at ~300 mm/s (shutter ~1/250–1/330 s).
+
+**Hardware/rig facts learned**
+- `pravaah_serial_node.ino` emits only `kind:"telemetry"`; it never sends a per-lap joint event,
+  so the bridge's joint branch is dead on this rig and the magnet cannot trigger the camera.
+  Pass identity for the vision node is the ArUco tag (planned 20 mm) — not bonded yet, so the
+  node cannot publish on this belt until it is.
+- Belt speed from joint-pass period: 409 (6 Sept) → 348 → 319 → 306 mm/s with the damaged
+  joint, back to 413 after repair. Suggestive, confounded by re-tensioning. Hall sensor should
+  settle it. No camera-derived speed went into config.
+- `CAP_PROP_EXPOSURE` (and gain/focus) is a no-op through AVFoundation on the UVC camera and
+  the iPhone; `--exposure` does nothing on macOS. Only more light shortens the shutter.
+- Belt width is still an ASSUMED 62 mm (template tracking). Never measured with calipers.
+
+**Still open**
+- Bond the ArUco tag; measure belt width; Hall-sensor speed cross-check; graded damage series
+  from one fixed mount to calibrate `seamOpenAreaLimit` beyond one joint / one repair;
+  marker pairs straddling the seam to light up `marker_drift` / `marker_asymmetry` (elongation).
+- CLAUDE.md still says 64 gateway/tool tests; it is 77 (left alone: CLAUDE.md has an
+  unrelated uncommitted edit from another session).
+
+### 8a. Same day, later — backlit seam imaging
+User fitted an LED strip inside the loop. `vision_node.py --backlit` counts pixels whose
+brightest channel exceeds `--gap-bright` (240) in the band; passes are held open for
+`--pass-window-s` (0.6) and the PEAK is published with the peak frame as evidence, because the
+seam saturates for only 1-3 frames as it crosses the strip and the tag frame is usually not
+the lit one. Sound joint: per-pass peak 0.0018-0.0052 W², between passes 0.0001.
+`seamOpenAreaLimit` now 0.02 (sensitivity choice, x3.8 over sound; front-lit value 0.7 kept
+in the comment). Trap found and documented: the strip visible past the belt edge during the
+pass read 0.045 and looked like a peak - keep the strip inside the edges and inset the band.
+Evidence: `ConveryBelt/images/staple-joint/2026-09-18-repaired-backlit/NOTES.md`.
+Still no damaged frames in the backlit configuration.
+Glare check (front-lit repaired frames): belt saturates to 255 with 0.046-0.086 W² above 240 -
+a bright front lamp would trip the backlit rule on a sound joint. Node now measures a
+"backlit floor" (median transmitted area over frames with no pass open) and warns above
+0.001 W². Front light, if used for the tag, must be dim enough that the belt never saturates.
+
+### 8b. 2026-09-18 ~03:10 IST — the stapled joint RUPTURED, and was captured backlit
+The joint parted while running with the LED strip fitted (LED had been switched off for
+a while, so the run-to-failure recorder was not yet started - the recorder exists at
+`edge/overnight_recorder.py`, tested, not yet used for a full night). Two lossless frames
+and NOTES.md in `ConveryBelt/images/staple-joint/2026-09-18-ruptured-backlit/`.
+Numbers: band 380:840 read 0.0015 (LOWER than a sound pass); whole frame below the strip
+read 0.020 W² vs 0.004-0.007 for sound seam peaks. The belt sagged ~300 rows, so the
+light left the band. Lesson written into the recorder: log a whole-frame area too, and
+flag band-brightness shifts as `belt_geometry_changed`. Whole-frame is robust to belt
+movement but not to strip overhang; both numbers are logged. Front-lit reference frame of
+the rupture geometry: requested, pending.
+
+### 8c. 03:35 IST — overnight run-to-failure recording LAUNCHED
+`edge/overnight_recorder.py` running as PID in `ConveryBelt/overnight/2026-09-18/recorder.pid`
+under `caffeinate -i -s`, 11 h, band 380:840. The belt has TWO stapled seams ~16 mm apart
+crossing the strip together; the recorder splits each pass into saturated column groups
+(`seam1` = already-open joint, x≈962, continuity 1.00; `seam2` = appears when the other
+joint opens) plus the intact joint's dim pinpoints (`dim_*`, x≈1112, continuity 0.12).
+Events `second_seam_saturated/continuous/alarm` mark the second joint's rupture. Bloom of
+the open bar at the dim level had to be excluded by column-span overlap, not centre
+distance (bug found and fixed in the smoke test). Morning checklist in the run's README.md.
+Final overnight launch 03:49:35 IST, PID in `ConveryBelt/overnight/2026-09-18/recorder.pid`.
+Lessons baked into `edge/overnight_recorder.py` tonight, each found by testing on the live
+belt: (1) an open joint keeps light in view for most of a lap, so passes must be local maxima
+with a hold (2.0 s for a 2.8 s lap), not lit/unlit thresholds; (2) the moving bar throws
+saturated fragments a few px away - seam1 is the LARGEST group, a second seam must be >= 110 px
+away; (3) that comparison must be within ONE frame, since the belt moves ~12 px/frame;
+(4) events need size gates (a 76 px speck fired "continuous"); (5) the intact seam's pinpoints
+are not resolvable at speed next to a bright bar - its rupture shows as seam2. Process lesson:
+an edit script failed its anchor assertion before its single write at the end, so nothing was
+written while the compile and test "passed" on the old code - verify edits by grep before
+trusting a test. Earlier launches (03:35, 03:48) left rows in the run's CSVs; the run README
+says which to ignore.
+
+### 8d. 04:16:31 IST — the belt failed; run-to-failure data captured
+575 laps of the open joint, 27 min, then failure. The light signature was FLAT (area 0.055
+→ 0.051, continuity 0.72 → 0.72); the precursor was the lap period stretching 2.84 → 5.71 s
+over the final ~15 s with the joint position wandering. The intact joint never opened. The
+post-04:29 readings are the bare strip after the user handled the rig. Analysis in the run's
+README. Design consequence: Hall-period variance is the rupture indicator to trust; the seam
+measurement confirms and gives the evidence frame. Recorder stopped 04:34.
+
+### 8e. 2026-09-21 — documented and saved
+Consolidated write-up: `docs/joint-vision-backlit.md` (measurement definition, all result
+tables, the failure analysis, what did not work, rig facts, how to run, limits, evidence
+index, next steps). `CLAUDE.md` brought current: map rows for `edge/` and `ConveryBelt/`,
+test count 77, a "Joint vision" decision section, KI-7 (no pass identity on the bench: no
+ArUco tag, firmware emits no joint event), KI-8 (`--exposure` no-op on macOS), KI-9
+(`seamOpenAreaLimit` is a sensitivity choice, per mount). Evidence: `SHA256SUMS` for
+`ConveryBelt/images/staple-joint/` and `ConveryBelt/overnight/2026-09-18/`; frames stay
+local (~150 MB), notes/CSVs tracked, `light.csv` tracked gzipped (1.1 MB). `.gitignore` now
+keeps the GPS-bearing iPhone media and the frames out of git. A stray duplicate
+`PROJECT_STATE.md` inside the overnight folder (from a relative-path slip on the night) was
+removed after confirming its text is in this file. Suites: 77 / 49 / 84 pass.

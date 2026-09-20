@@ -27,3 +27,25 @@ __MACOSX/
 # MP4s are build artifacts - regenerate with `npm run record:demo` rather than
 # carrying ~60 MB of video in git history forever.
 demo-output/
+
+# Python bytecode from compiling or running the edge tools.
+__pycache__/
+
+# Rig media under ConveryBelt/. The iPhone photos and clips carry GPS
+# coordinates and must never be committed, and the camera evidence frames are
+# ~150 MB. What IS tracked: NOTES.md, the overnight CSVs (light.csv gzipped),
+# the clip-processing script and manifests, and a SHA256SUMS per tree so every
+# local image stays verifiable. See docs/joint-vision-backlit.md.
+ConveryBelt/images/IMG_*
+ConveryBelt/images/**/*.png
+ConveryBelt/images/**/*.jpg
+ConveryBelt/video/**/*.MOV
+ConveryBelt/video/**/*.mov
+ConveryBelt/video/**/*.mp4
+ConveryBelt/video/**/*.png
+ConveryBelt/video/**/*.jpg
+ConveryBelt/video/**/*.npz
+ConveryBelt/overnight/**/frames/
+ConveryBelt/overnight/**/light.csv
+ConveryBelt/overnight/**/recorder.pid
+ConveryBelt/overnight/**/stdout.log

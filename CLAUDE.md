@@ -57,11 +57,12 @@ the shipped config and survives only in tests.
 | `tools/` | Recording/replay/dev: `record-session.js`, `replay-recording.js`, `demo-recording.js`, `gateway-offline.js`, `bench-publisher.js`, `serial-bridge.js`, `record-demo.js`, and most tests |
 | `demo-output/` | Rendered product-demo MP4s (see *The 3D demo* below) |
 | `firmware/` | ESP32 sketches: `beltguard_node` (WiFi/MQTT), `pravaah_serial_node` (USB serial, used by the current rig) |
-| `edge/` | `vision_node.py` — camera-based joint inspection |
+| `edge/` | `vision_node.py` — camera-based joint inspection, front-lit or `--backlit`. `overnight_recorder.py` — standalone run-to-failure recorder; writes files, never publishes |
 | `ML/SIH-2026/` | Condition-monitoring pipeline. Has its own `AGENTS.md` |
 | `mobile/` | Mobile app. Has its own `AGENTS.md` / `CLAUDE.md` |
 | `relay/` | Public relay service (separate npm project, own tests) |
 | `BeltData/` | Cleaned 6 Sept rig recording, checksummed. Demo/replay source |
+| `ConveryBelt/` | Rig photos, joint evidence sets, the 18 Sept run to failure. Notes, CSVs and `SHA256SUMS` are tracked; frames are local only. **The iPhone media carries GPS — never add it** |
 
 **New pure UI logic belongs in `web/dashboard-ui.js`, not `app.js`** — that is
 the module the tests can import without a browser.
@@ -74,7 +75,7 @@ npm run demo:recording     # replay BeltData -> :8812, MQTT 1884, relay off
 npm run record:demo        # render the 3D product-demo MP4s (~20 min)
 ./start-pravaah.sh         # full demo launcher
 
-npm test                   # 64 gateway/tool tests, then 49 relay tests
+npm test                   # 77 gateway/tool tests, then 49 relay tests
 node tools/test-scene3d.js # 84 scene-geometry checks (not in npm test)
 ```
 
@@ -102,6 +103,23 @@ enforces this. And keep frames pure in `t` — `loopsUpTo(t)` integrates belt
 travel in closed form precisely because `advanceMotion()`'s `dt` accumulator
 made captures depend on render order.
 
+## Joint vision (seam open area)
+
+Built and measured 17–18 Sept 2026; full record in `docs/joint-vision-backlit.md`.
+Decisions that look wrong at a glance and are not:
+
+- The vision signal is a **continuous area**, `seam_open_area` in belt-width
+  squares, not a staple count. Counting scored 7–10 on identical frozen frames.
+- The rule is **absolute**, not baseline-relative: a sound joint reads near
+  zero and ratios against that fire on noise. `seamOpenAreaLimit` is per mount.
+- The gateway drops the channel unless the belt is `steady`: the same open
+  joint read 0.052 stopped and 0.020 running.
+- `--belt-band` is **required** by the node; its automatic edge finder locked
+  onto the frame rail by up to 606 px.
+- The one real failure so far showed a **flat** light signature and a lap
+  period that stretched 2.84 → 5.71 s in the last ~15 s. Speed regularity was
+  the leading indicator; the seam measurement confirms and gives the evidence.
+
 ## Known open issues
 
 Verified, deliberately not fixed. **KI-1..KI-3 are Harshit's design area —
@@ -116,6 +134,10 @@ raise them with him rather than silently changing his work.**
 | **KI-5** | `tools/gateway-offline.js`, `tools/replay-recording.js` | `flag()` returns boolean `true` for a value-less flag. `--db` with no value writes a database named `true`, and `--fresh` deletes it. `--limit` with no value becomes 1. `--from` with an unknown segment id silently replays from the first segment instead of erroring | A typo'd or incomplete CLI invocation, e.g. mid-demo |
 | **KI-6** | `server/index.js` (`persistentFindings`) | The `persistSamples` counter is never reset across a sensor outage. A node that drops out with `count >= 3` alarms on its first breaching sample after it returns, so the 3-sample debounce silently doesn't apply after any gap | A node reconnects while still breaching |
 
+| **KI-7** | `edge/vision_node.py`, `firmware/pravaah_serial_node` | The vision node takes pass identity from an ArUco tag, and none is bonded to the bench belt. The serial firmware emits only `kind:"telemetry"` — never a per-lap joint event — so the bridge's joint branch is dead and the magnet cannot trigger the camera either. `seam_open_area` is validated on saved frames only | Anyone expects live vision alarms from the bench rig. **Live now** |
+| **KI-8** | `edge/vision_node.py` (`--exposure`) | `CAP_PROP_EXPOSURE`, gain and focus are no-ops through AVFoundation, so `--exposure` silently does nothing on macOS. Measured smear is ~1 mm at ~300 mm/s. Only more light shortens the shutter | The node runs on a Mac |
+| **KI-9** | `server/config.js` (`seamOpenAreaLimit`) | 0.02 is a sensitivity choice (×3.8 over the worst sound pass on the backlit mount), not a calibrated rupture level: no damaged frames exist in that configuration, and it is per mount | The camera or LED strip moves, or the limit is quoted as a measured threshold |
+
 Smaller cleanups, not tracked above: three private copies of the same HTML-escape
 helper (`web/app.js:91`, `web/scene3d.js:299`, `web/readiness.js:3` — the last
 one escapes operator-typed close notes, so it is the copy that matters if they
@@ -127,8 +149,11 @@ dashed-outline mechanism that used to distinguish them is dead code.
 
 - `PROJECT_STATE.md` — append-only session checkpoint log: what changed when, how
   it was verified, how to roll back to a snapshot. Narrative, not reference.
-- `docs/` — `dataset-schema.md`, `dataset-collection-plan.md`,
-  `conveyor-recording.md`, `sensor-debugging.md`, ML review notes.
+- `docs/` — `joint-vision-backlit.md` (the vision work, its measurements and the
+  first run to failure), `architecture.md` (system + data-path diagrams, Graphviz sources in
+  `docs/diagrams/`; dashed there means not instrumented), `dataset-schema.md`,
+  `dataset-collection-plan.md`, `conveyor-recording.md`, `sensor-debugging.md`,
+  ML review notes.
 - `README.md` — full setup, wiring and sensor integration.
 - `ML/SIH-2026/AGENTS.md`, `mobile/AGENTS.md` — scoped rules for those subtrees.
 

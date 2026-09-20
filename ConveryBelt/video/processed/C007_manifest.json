@@ -1,0 +1,501 @@
+{
+  "source": {
+    "file": "../below/A001_09170138_C007.mov",
+    "sha256": "d030d731b4d08057f5de345af1f23ec93ef53314766a2f6b59c2841ad7578204",
+    "width": 2160,
+    "height": 1214,
+    "fps": 120.063
+  },
+  "output": {
+    "file": "C007_belt.mp4",
+    "width": 1132,
+    "height": 1002,
+    "frames": 6252,
+    "fps": 120.063,
+    "duration_s": 52.073,
+    "orientation": "belt horizontal, travelling left to right"
+  },
+  "processing": {
+    "deflicker": true,
+    "flicker_model": "per display column, per channel, vs temporal median",
+    "gamma": 0.464,
+    "belt_level_in": 27.0,
+    "margin_px": 60,
+    "rotation_deg": 94.65,
+    "source_kept_s": [
+      0.6,
+      52.7
+    ],
+    "metadata": "all container metadata (incl. GPS) and audio removed",
+    "codec": "H.264 CRF 14, yuv420p; stills are lossless PNG from the source"
+  },
+  "geometry": {
+    "vertical": true,
+    "centre": [
+      555.4151559805589,
+      607.0
+    ],
+    "direction": [
+      -0.08106643557312952,
+      0.996708700184496
+    ],
+    "width_px": 882.5041206594432,
+    "tilt_deg": -4.649867107647718,
+    "edge_fit_sd_px": [
+      0.7529321821871744,
+      5.596540282919415
+    ]
+  },
+  "measurements": {
+    "loop_period_s": 2.9657,
+    "belt_speed_mm_s": 404.6,
+    "px_per_mm_estimate": 14.0,
+    "px_per_mm_method": "belt speed / template-matched joint shift per frame; NOT a ruler calibration",
+    "belt_width_mm_estimate": 63.0,
+    "joint_passes": 18
+  },
+  "flicker": {
+    "alias_20hz_pct_before": 21.28,
+    "alias_20hz_pct_after": 3.21,
+    "frame_to_frame_sd_pct_before": 24.71,
+    "frame_to_frame_sd_pct_after": 4.41,
+    "note": "measured on the belt; 'after' is before the gamma so both are linear"
+  },
+  "joint_state": "covered_by_patches",
+  "note": "Softer focus than C008 (belt-edge blur ~1.3 mm). Joint covered by three brown patches. Cut 0.6-52.7 s: a finger crosses the lens at ~0.1-0.4 s and the phone tilts as recording stops.",
+  "frames": [
+    {
+      "file": "frames/C007/pass01_joint_f00000.png",
+      "frame": 0,
+      "source_frame": 72,
+      "t_s": 0.0,
+      "pass_no": 1,
+      "label": "joint",
+      "joint_state": "covered_by_patches",
+      "joint_box_xyxy": [
+        454,
+        131,
+        1131,
+        900
+      ],
+      "box_note": "extent of the brown patches"
+    },
+    {
+      "file": "frames/C007/clean_f00178.png",
+      "frame": 178,
+      "source_frame": 250,
+      "t_s": 1.483,
+      "label": "clean_belt",
+      "note": "half a loop after a joint pass"
+    },
+    {
+      "file": "frames/C007/pass02_joint_f00352.png",
+      "frame": 352,
+      "source_frame": 424,
+      "t_s": 2.932,
+      "pass_no": 2,
+      "label": "joint",
+      "joint_state": "covered_by_patches",
+      "joint_box_xyxy": [
+        198,
+        116,
+        934,
+        919
+      ],
+      "box_note": "extent of the brown patches"
+    },
+    {
+      "file": "frames/C007/clean_f00530.png",
+      "frame": 530,
+      "source_frame": 602,
+      "t_s": 4.414,
+      "label": "clean_belt",
+      "note": "half a loop after a joint pass"
+    },
+    {
+      "file": "frames/C007/pass03_joint_f00706.png",
+      "frame": 706,
+      "source_frame": 778,
+      "t_s": 5.88,
+      "pass_no": 3,
+      "label": "joint",
+      "joint_state": "covered_by_patches",
+      "joint_box_xyxy": [
+        198,
+        114,
+        934,
+        920
+      ],
+      "box_note": "extent of the brown patches"
+    },
+    {
+      "file": "frames/C007/clean_f00884.png",
+      "frame": 884,
+      "source_frame": 956,
+      "t_s": 7.363,
+      "label": "clean_belt",
+      "note": "half a loop after a joint pass"
+    },
+    {
+      "file": "frames/C007/pass04_joint_f01062.png",
+      "frame": 1062,
+      "source_frame": 1134,
+      "t_s": 8.845,
+      "pass_no": 4,
+      "label": "joint",
+      "joint_state": "covered_by_patches",
+      "joint_box_xyxy": [
+        198,
+        123,
+        934,
+        918
+      ],
+      "box_note": "extent of the brown patches"
+    },
+    {
+      "file": "frames/C007/clean_f01240.png",
+      "frame": 1240,
+      "source_frame": 1312,
+      "t_s": 10.328,
+      "label": "clean_belt",
+      "note": "half a loop after a joint pass"
+    },
+    {
+      "file": "frames/C007/pass05_joint_f01418.png",
+      "frame": 1418,
+      "source_frame": 1490,
+      "t_s": 11.81,
+      "pass_no": 5,
+      "label": "joint",
+      "joint_state": "covered_by_patches",
+      "joint_box_xyxy": [
+        182,
+        111,
+        902,
+        919
+      ],
+      "box_note": "extent of the brown patches"
+    },
+    {
+      "file": "frames/C007/clean_f01596.png",
+      "frame": 1596,
+      "source_frame": 1668,
+      "t_s": 13.293,
+      "label": "clean_belt",
+      "note": "half a loop after a joint pass"
+    },
+    {
+      "file": "frames/C007/pass06_joint_f01775.png",
+      "frame": 1775,
+      "source_frame": 1847,
+      "t_s": 14.784,
+      "pass_no": 6,
+      "label": "joint",
+      "joint_state": "covered_by_patches",
+      "joint_box_xyxy": [
+        214,
+        121,
+        934,
+        917
+      ],
+      "box_note": "extent of the brown patches"
+    },
+    {
+      "file": "frames/C007/clean_f01953.png",
+      "frame": 1953,
+      "source_frame": 2025,
+      "t_s": 16.266,
+      "label": "clean_belt",
+      "note": "half a loop after a joint pass"
+    },
+    {
+      "file": "frames/C007/pass07_joint_f02132.png",
+      "frame": 2132,
+      "source_frame": 2204,
+      "t_s": 17.757,
+      "pass_no": 7,
+      "label": "joint",
+      "joint_state": "covered_by_patches",
+      "joint_box_xyxy": [
+        182,
+        117,
+        918,
+        897
+      ],
+      "box_note": "extent of the brown patches"
+    },
+    {
+      "file": "frames/C007/clean_f02310.png",
+      "frame": 2310,
+      "source_frame": 2382,
+      "t_s": 19.24,
+      "label": "clean_belt",
+      "note": "half a loop after a joint pass"
+    },
+    {
+      "file": "frames/C007/pass08_joint_f02488.png",
+      "frame": 2488,
+      "source_frame": 2560,
+      "t_s": 20.722,
+      "pass_no": 8,
+      "label": "joint",
+      "joint_state": "covered_by_patches",
+      "joint_box_xyxy": [
+        198,
+        113,
+        934,
+        920
+      ],
+      "box_note": "extent of the brown patches"
+    },
+    {
+      "file": "frames/C007/clean_f02666.png",
+      "frame": 2666,
+      "source_frame": 2738,
+      "t_s": 22.205,
+      "label": "clean_belt",
+      "note": "half a loop after a joint pass"
+    },
+    {
+      "file": "frames/C007/pass09_joint_f02843.png",
+      "frame": 2843,
+      "source_frame": 2915,
+      "t_s": 23.679,
+      "pass_no": 9,
+      "label": "joint",
+      "joint_state": "covered_by_patches",
+      "joint_box_xyxy": [
+        182,
+        121,
+        918,
+        921
+      ],
+      "box_note": "extent of the brown patches"
+    },
+    {
+      "file": "frames/C007/clean_f03021.png",
+      "frame": 3021,
+      "source_frame": 3093,
+      "t_s": 25.162,
+      "label": "clean_belt",
+      "note": "half a loop after a joint pass"
+    },
+    {
+      "file": "frames/C007/pass10_joint_f03200.png",
+      "frame": 3200,
+      "source_frame": 3272,
+      "t_s": 26.653,
+      "pass_no": 10,
+      "label": "joint",
+      "joint_state": "covered_by_patches",
+      "joint_box_xyxy": [
+        166,
+        108,
+        918,
+        919
+      ],
+      "box_note": "extent of the brown patches"
+    },
+    {
+      "file": "frames/C007/clean_f03378.png",
+      "frame": 3378,
+      "source_frame": 3450,
+      "t_s": 28.135,
+      "label": "clean_belt",
+      "note": "half a loop after a joint pass"
+    },
+    {
+      "file": "frames/C007/pass11_joint_f03555.png",
+      "frame": 3555,
+      "source_frame": 3627,
+      "t_s": 29.609,
+      "pass_no": 11,
+      "label": "joint",
+      "joint_state": "covered_by_patches",
+      "joint_box_xyxy": [
+        198,
+        117,
+        934,
+        921
+      ],
+      "box_note": "extent of the brown patches"
+    },
+    {
+      "file": "frames/C007/clean_f03733.png",
+      "frame": 3733,
+      "source_frame": 3805,
+      "t_s": 31.092,
+      "label": "clean_belt",
+      "note": "half a loop after a joint pass"
+    },
+    {
+      "file": "frames/C007/pass12_joint_f03910.png",
+      "frame": 3910,
+      "source_frame": 3982,
+      "t_s": 32.566,
+      "pass_no": 12,
+      "label": "joint",
+      "joint_state": "covered_by_patches",
+      "joint_box_xyxy": [
+        166,
+        114,
+        918,
+        920
+      ],
+      "box_note": "extent of the brown patches"
+    },
+    {
+      "file": "frames/C007/clean_f04088.png",
+      "frame": 4088,
+      "source_frame": 4160,
+      "t_s": 34.049,
+      "label": "clean_belt",
+      "note": "half a loop after a joint pass"
+    },
+    {
+      "file": "frames/C007/pass13_joint_f04267.png",
+      "frame": 4267,
+      "source_frame": 4339,
+      "t_s": 35.54,
+      "pass_no": 13,
+      "label": "joint",
+      "joint_state": "covered_by_patches",
+      "joint_box_xyxy": [
+        166,
+        106,
+        902,
+        919
+      ],
+      "box_note": "extent of the brown patches"
+    },
+    {
+      "file": "frames/C007/clean_f04445.png",
+      "frame": 4445,
+      "source_frame": 4517,
+      "t_s": 37.022,
+      "label": "clean_belt",
+      "note": "half a loop after a joint pass"
+    },
+    {
+      "file": "frames/C007/pass14_joint_f04623.png",
+      "frame": 4623,
+      "source_frame": 4695,
+      "t_s": 38.505,
+      "pass_no": 14,
+      "label": "joint",
+      "joint_state": "covered_by_patches",
+      "joint_box_xyxy": [
+        166,
+        116,
+        902,
+        921
+      ],
+      "box_note": "extent of the brown patches"
+    },
+    {
+      "file": "frames/C007/clean_f04801.png",
+      "frame": 4801,
+      "source_frame": 4873,
+      "t_s": 39.987,
+      "label": "clean_belt",
+      "note": "half a loop after a joint pass"
+    },
+    {
+      "file": "frames/C007/pass15_joint_f04981.png",
+      "frame": 4981,
+      "source_frame": 5053,
+      "t_s": 41.487,
+      "pass_no": 15,
+      "label": "joint",
+      "joint_state": "covered_by_patches",
+      "joint_box_xyxy": [
+        166,
+        109,
+        902,
+        915
+      ],
+      "box_note": "extent of the brown patches"
+    },
+    {
+      "file": "frames/C007/clean_f05159.png",
+      "frame": 5159,
+      "source_frame": 5231,
+      "t_s": 42.969,
+      "label": "clean_belt",
+      "note": "half a loop after a joint pass"
+    },
+    {
+      "file": "frames/C007/pass16_joint_f05338.png",
+      "frame": 5338,
+      "source_frame": 5410,
+      "t_s": 44.46,
+      "pass_no": 16,
+      "label": "joint",
+      "joint_state": "covered_by_patches",
+      "joint_box_xyxy": [
+        166,
+        111,
+        902,
+        923
+      ],
+      "box_note": "extent of the brown patches"
+    },
+    {
+      "file": "frames/C007/clean_f05516.png",
+      "frame": 5516,
+      "source_frame": 5588,
+      "t_s": 45.943,
+      "label": "clean_belt",
+      "note": "half a loop after a joint pass"
+    },
+    {
+      "file": "frames/C007/pass17_joint_f05692.png",
+      "frame": 5692,
+      "source_frame": 5764,
+      "t_s": 47.408,
+      "pass_no": 17,
+      "label": "joint",
+      "joint_state": "covered_by_patches",
+      "joint_box_xyxy": [
+        150,
+        111,
+        902,
+        921
+      ],
+      "box_note": "extent of the brown patches"
+    },
+    {
+      "file": "frames/C007/clean_f05870.png",
+      "frame": 5870,
+      "source_frame": 5942,
+      "t_s": 48.891,
+      "label": "clean_belt",
+      "note": "half a loop after a joint pass"
+    },
+    {
+      "file": "frames/C007/pass18_joint_f06049.png",
+      "frame": 6049,
+      "source_frame": 6121,
+      "t_s": 50.382,
+      "pass_no": 18,
+      "label": "joint",
+      "joint_state": "covered_by_patches",
+      "joint_box_xyxy": [
+        102,
+        102,
+        838,
+        908
+      ],
+      "box_note": "extent of the brown patches"
+    },
+    {
+      "file": "frames/C007/clean_f06227.png",
+      "frame": 6227,
+      "source_frame": 6299,
+      "t_s": 51.864,
+      "label": "clean_belt",
+      "note": "half a loop after a joint pass"
+    }
+  ],
+  "frame_numbering": "'frame' and 't_s' count from the start of the output video; 'source_frame' is the original clip's frame index"
+}

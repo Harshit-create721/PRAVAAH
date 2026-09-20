@@ -1,0 +1,405 @@
+{
+  "source": {
+    "file": "../below/IMG_6646.MOV",
+    "sha256": "fccc96ef60c22453c764c0ec3faec99f1c56d388e5738683904ceeb95bab830c",
+    "width": 3840,
+    "height": 2160,
+    "fps": 59.987
+  },
+  "output": {
+    "file": "IMG_6646_belt.mp4",
+    "width": 3826,
+    "height": 924,
+    "frames": 2520,
+    "fps": 59.987,
+    "duration_s": 42.009,
+    "orientation": "belt horizontal, travelling left to right"
+  },
+  "processing": {
+    "deflicker": false,
+    "flicker_model": "per display column, per channel, vs temporal median",
+    "gamma": 0.585,
+    "belt_level_in": 43.0,
+    "margin_px": 60,
+    "rotation_deg": -0.545,
+    "source_kept_s": [
+      0.0,
+      42.0
+    ],
+    "metadata": "all container metadata (incl. GPS) and audio removed",
+    "codec": "H.264 CRF 14, yuv420p; stills are lossless PNG from the source"
+  },
+  "geometry": {
+    "vertical": false,
+    "centre": [
+      1920.0,
+      988.6660497750587
+    ],
+    "direction": [
+      0.99995473131786,
+      -0.009515004730762878
+    ],
+    "width_px": 803.636023779617,
+    "tilt_deg": -0.5451778396386631,
+    "edge_fit_sd_px": [
+      1.1039507948348057,
+      2.087742535872056
+    ]
+  },
+  "measurements": {
+    "loop_period_s": 2.938,
+    "belt_speed_mm_s": 408.4,
+    "px_per_mm_estimate": 13.0,
+    "px_per_mm_method": "belt speed / template-matched joint shift per frame; NOT a ruler calibration",
+    "belt_width_mm_estimate": 61.8,
+    "joint_passes": 14
+  },
+  "flicker": {
+    "alias_20hz_pct_before": 0.01,
+    "alias_20hz_pct_after": 0.01,
+    "frame_to_frame_sd_pct_before": 0.31,
+    "frame_to_frame_sd_pct_after": 0.14,
+    "note": "measured on the belt; 'after' is before the gamma so both are linear"
+  },
+  "joint_state": "uncovered_motion_smeared",
+  "note": "Only underside take with the joint uncovered. ~1/100 s shutter, so ~4 mm motion smear. Flicker is minor at this shutter (~10 % swing) and is left uncorrected. Cut at 42.0 s: the operator's face enters the top of the frame at ~42.4 s.",
+  "frames": [
+    {
+      "file": "frames/IMG_6646/pass01_joint_f00118.png",
+      "frame": 118,
+      "source_frame": 118,
+      "t_s": 1.967,
+      "pass_no": 1,
+      "label": "joint",
+      "joint_state": "uncovered_motion_smeared",
+      "joint_box_xyxy": [
+        1721,
+        60,
+        1945,
+        863
+      ],
+      "box_note": "extent of the change vs a clean belt (smeared joint and tape)"
+    },
+    {
+      "file": "frames/IMG_6646/clean_f00206.png",
+      "frame": 206,
+      "source_frame": 206,
+      "t_s": 3.434,
+      "label": "clean_belt",
+      "note": "half a loop after a joint pass"
+    },
+    {
+      "file": "frames/IMG_6646/pass02_joint_f00294.png",
+      "frame": 294,
+      "source_frame": 294,
+      "t_s": 4.901,
+      "pass_no": 2,
+      "label": "joint",
+      "joint_state": "uncovered_motion_smeared",
+      "joint_box_xyxy": [
+        1721,
+        60,
+        1945,
+        863
+      ],
+      "box_note": "extent of the change vs a clean belt (smeared joint and tape)"
+    },
+    {
+      "file": "frames/IMG_6646/clean_f00382.png",
+      "frame": 382,
+      "source_frame": 382,
+      "t_s": 6.368,
+      "label": "clean_belt",
+      "note": "half a loop after a joint pass"
+    },
+    {
+      "file": "frames/IMG_6646/pass03_joint_f00471.png",
+      "frame": 471,
+      "source_frame": 471,
+      "t_s": 7.852,
+      "pass_no": 3,
+      "label": "joint",
+      "joint_state": "uncovered_motion_smeared",
+      "joint_box_xyxy": [
+        1801,
+        60,
+        2025,
+        863
+      ],
+      "box_note": "extent of the change vs a clean belt (smeared joint and tape)"
+    },
+    {
+      "file": "frames/IMG_6646/clean_f00559.png",
+      "frame": 559,
+      "source_frame": 559,
+      "t_s": 9.319,
+      "label": "clean_belt",
+      "note": "half a loop after a joint pass"
+    },
+    {
+      "file": "frames/IMG_6646/pass04_joint_f00645.png",
+      "frame": 645,
+      "source_frame": 645,
+      "t_s": 10.752,
+      "pass_no": 4,
+      "label": "joint",
+      "joint_state": "uncovered_motion_smeared",
+      "joint_box_xyxy": [
+        1673,
+        60,
+        1881,
+        863
+      ],
+      "box_note": "extent of the change vs a clean belt (smeared joint and tape)"
+    },
+    {
+      "file": "frames/IMG_6646/clean_f00733.png",
+      "frame": 733,
+      "source_frame": 733,
+      "t_s": 12.219,
+      "label": "clean_belt",
+      "note": "half a loop after a joint pass"
+    },
+    {
+      "file": "frames/IMG_6646/pass05_joint_f00822.png",
+      "frame": 822,
+      "source_frame": 822,
+      "t_s": 13.703,
+      "pass_no": 5,
+      "label": "joint",
+      "joint_state": "uncovered_motion_smeared",
+      "joint_box_xyxy": [
+        1753,
+        60,
+        1993,
+        863
+      ],
+      "box_note": "extent of the change vs a clean belt (smeared joint and tape)"
+    },
+    {
+      "file": "frames/IMG_6646/clean_f00910.png",
+      "frame": 910,
+      "source_frame": 910,
+      "t_s": 15.17,
+      "label": "clean_belt",
+      "note": "half a loop after a joint pass"
+    },
+    {
+      "file": "frames/IMG_6646/pass06_joint_f00999.png",
+      "frame": 999,
+      "source_frame": 999,
+      "t_s": 16.654,
+      "pass_no": 6,
+      "label": "joint",
+      "joint_state": "uncovered_motion_smeared",
+      "joint_box_xyxy": [
+        1801,
+        60,
+        2025,
+        863
+      ],
+      "box_note": "extent of the change vs a clean belt (smeared joint and tape)"
+    },
+    {
+      "file": "frames/IMG_6646/clean_f01087.png",
+      "frame": 1087,
+      "source_frame": 1087,
+      "t_s": 18.121,
+      "label": "clean_belt",
+      "note": "half a loop after a joint pass"
+    },
+    {
+      "file": "frames/IMG_6646/pass07_joint_f01174.png",
+      "frame": 1174,
+      "source_frame": 1174,
+      "t_s": 19.571,
+      "pass_no": 7,
+      "label": "joint",
+      "joint_state": "uncovered_motion_smeared",
+      "joint_box_xyxy": [
+        1721,
+        60,
+        1945,
+        863
+      ],
+      "box_note": "extent of the change vs a clean belt (smeared joint and tape)"
+    },
+    {
+      "file": "frames/IMG_6646/clean_f01262.png",
+      "frame": 1262,
+      "source_frame": 1262,
+      "t_s": 21.038,
+      "label": "clean_belt",
+      "note": "half a loop after a joint pass"
+    },
+    {
+      "file": "frames/IMG_6646/pass08_joint_f01350.png",
+      "frame": 1350,
+      "source_frame": 1350,
+      "t_s": 22.505,
+      "pass_no": 8,
+      "label": "joint",
+      "joint_state": "uncovered_motion_smeared",
+      "joint_box_xyxy": [
+        1673,
+        60,
+        1929,
+        863
+      ],
+      "box_note": "extent of the change vs a clean belt (smeared joint and tape)"
+    },
+    {
+      "file": "frames/IMG_6646/clean_f01438.png",
+      "frame": 1438,
+      "source_frame": 1438,
+      "t_s": 23.972,
+      "label": "clean_belt",
+      "note": "half a loop after a joint pass"
+    },
+    {
+      "file": "frames/IMG_6646/pass09_joint_f01528.png",
+      "frame": 1528,
+      "source_frame": 1528,
+      "t_s": 25.472,
+      "pass_no": 9,
+      "label": "joint",
+      "joint_state": "uncovered_motion_smeared",
+      "joint_box_xyxy": [
+        1833,
+        60,
+        2041,
+        863
+      ],
+      "box_note": "extent of the change vs a clean belt (smeared joint and tape)"
+    },
+    {
+      "file": "frames/IMG_6646/clean_f01616.png",
+      "frame": 1616,
+      "source_frame": 1616,
+      "t_s": 26.939,
+      "label": "clean_belt",
+      "note": "half a loop after a joint pass"
+    },
+    {
+      "file": "frames/IMG_6646/pass10_joint_f01704.png",
+      "frame": 1704,
+      "source_frame": 1704,
+      "t_s": 28.406,
+      "pass_no": 10,
+      "label": "joint",
+      "joint_state": "uncovered_motion_smeared",
+      "joint_box_xyxy": [
+        1785,
+        60,
+        2009,
+        863
+      ],
+      "box_note": "extent of the change vs a clean belt (smeared joint and tape)"
+    },
+    {
+      "file": "frames/IMG_6646/clean_f01792.png",
+      "frame": 1792,
+      "source_frame": 1792,
+      "t_s": 29.873,
+      "label": "clean_belt",
+      "note": "half a loop after a joint pass"
+    },
+    {
+      "file": "frames/IMG_6646/pass11_joint_f01880.png",
+      "frame": 1880,
+      "source_frame": 1880,
+      "t_s": 31.34,
+      "pass_no": 11,
+      "label": "joint",
+      "joint_state": "uncovered_motion_smeared",
+      "joint_box_xyxy": [
+        1753,
+        60,
+        2025,
+        863
+      ],
+      "box_note": "extent of the change vs a clean belt (smeared joint and tape)"
+    },
+    {
+      "file": "frames/IMG_6646/clean_f01968.png",
+      "frame": 1968,
+      "source_frame": 1968,
+      "t_s": 32.807,
+      "label": "clean_belt",
+      "note": "half a loop after a joint pass"
+    },
+    {
+      "file": "frames/IMG_6646/pass12_joint_f02058.png",
+      "frame": 2058,
+      "source_frame": 2058,
+      "t_s": 34.308,
+      "pass_no": 12,
+      "label": "joint",
+      "joint_state": "uncovered_motion_smeared",
+      "joint_box_xyxy": [
+        1913,
+        60,
+        2105,
+        863
+      ],
+      "box_note": "extent of the change vs a clean belt (smeared joint and tape)"
+    },
+    {
+      "file": "frames/IMG_6646/clean_f02146.png",
+      "frame": 2146,
+      "source_frame": 2146,
+      "t_s": 35.775,
+      "label": "clean_belt",
+      "note": "half a loop after a joint pass"
+    },
+    {
+      "file": "frames/IMG_6646/pass13_joint_f02234.png",
+      "frame": 2234,
+      "source_frame": 2234,
+      "t_s": 37.242,
+      "pass_no": 13,
+      "label": "joint",
+      "joint_state": "uncovered_motion_smeared",
+      "joint_box_xyxy": [
+        1849,
+        60,
+        2073,
+        863
+      ],
+      "box_note": "extent of the change vs a clean belt (smeared joint and tape)"
+    },
+    {
+      "file": "frames/IMG_6646/clean_f02322.png",
+      "frame": 2322,
+      "source_frame": 2322,
+      "t_s": 38.709,
+      "label": "clean_belt",
+      "note": "half a loop after a joint pass"
+    },
+    {
+      "file": "frames/IMG_6646/pass14_joint_f02410.png",
+      "frame": 2410,
+      "source_frame": 2410,
+      "t_s": 40.176,
+      "pass_no": 14,
+      "label": "joint",
+      "joint_state": "uncovered_motion_smeared",
+      "joint_box_xyxy": [
+        1817,
+        60,
+        2009,
+        863
+      ],
+      "box_note": "extent of the change vs a clean belt (smeared joint and tape)"
+    },
+    {
+      "file": "frames/IMG_6646/clean_f02498.png",
+      "frame": 2498,
+      "source_frame": 2498,
+      "t_s": 41.643,
+      "label": "clean_belt",
+      "note": "half a loop after a joint pass"
+    }
+  ],
+  "frame_numbering": "'frame' and 't_s' count from the start of the output video; 'source_frame' is the original clip's frame index"
+}
