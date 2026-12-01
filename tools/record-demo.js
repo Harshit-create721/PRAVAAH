@@ -14,17 +14,17 @@
  *   node tools/record-demo.js --layout split   # half-width-safe cut
  *   node tools/record-demo.js --both           # both, one browser launch
  *   node tools/record-demo.js --fps 30 --keep-frames
+ *   node tools/record-demo.js --both --out demo-output/vision
  */
 
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
-import { mkdir, rm, readdir } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, readdir, rename } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const OUT = resolve(ROOT, 'demo-output');
 const WIDTH = 1920;
 const HEIGHT = 1080;
 
@@ -39,12 +39,17 @@ function flag(name, fallback = null) {
 
 const BASE = String(flag('url', 'http://localhost:8811'));
 const FPS = Number(flag('fps', 30));
+const OUT = resolve(ROOT, String(flag('out', 'demo-output')));
 const KEEP = argv.includes('--keep-frames');
 const LAYOUTS = argv.includes('--both') ? ['full', 'split']
   : [String(flag('layout', 'full'))];
 
-if (!Number.isFinite(FPS) || FPS <= 0) {
+if (!Number.isFinite(FPS) || FPS <= 0 || flag('fps') === true) {
   console.error('--fps must be a positive number');
+  process.exit(1);
+}
+if (flag('url') === true || flag('out') === true || LAYOUTS.some(x => !['full','split'].includes(x))) {
+  console.error('--url and --out need values; --layout must be full or split');
   process.exit(1);
 }
 
@@ -63,9 +68,7 @@ async function gatewayUp() {
 }
 
 async function capture(browser, layout) {
-  const frameDir = resolve(OUT, `.frames-${layout}`);
-  await rm(frameDir, { recursive: true, force: true });
-  await mkdir(frameDir, { recursive: true });
+  const frameDir = await mkdtemp(resolve(OUT, `.frames-${layout}-`));
 
   const page = await browser.newPage({
     viewport: { width: WIDTH, height: HEIGHT },
@@ -73,23 +76,26 @@ async function capture(browser, layout) {
     // A jury laptop will not have reduced motion on; neither should the render.
     reducedMotion: 'no-preference',
   });
-  page.on('pageerror', (err) => console.error('  page error:', err.message));
+  let pageError = null;
+  page.on('pageerror', (err) => { pageError = err; });
 
   const url = `${BASE}/?demo=1&capture=1&layout=${layout}`;
   await page.goto(url, { waitUntil: 'networkidle' });
   await page.waitForFunction(() => window.__pravaahDemo?.ready === true, { timeout: 30000 });
 
-  const total = await page.evaluate(() => window.__pravaahDemo.frames);
+  const duration = await page.evaluate(() => window.__pravaahDemo.duration);
+  const total = Math.round(duration * FPS);
   console.log(`[${layout}] ${total} frames at ${WIDTH}x${HEIGHT}`);
 
   for (let n = 0; n < total; n++) {
-    await page.evaluate((i) => window.__pravaahDemo.renderFrame(i), n);
+    await page.evaluate((seconds) => window.__pravaahDemo.renderAt(seconds), n / FPS);
     // Let the browser settle the paint before the screenshot is taken.
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     await page.screenshot({
       path: resolve(frameDir, `f${String(n).padStart(5, '0')}.png`),
       animations: 'disabled',
     });
+    if (pageError) throw pageError;
     if (n % 60 === 0 || n === total - 1) {
       process.stdout.write(`\r  frame ${n + 1}/${total}`);
     }
@@ -105,6 +111,7 @@ async function capture(browser, layout) {
 async function encode(frameDir, layout) {
   const file = resolve(OUT, layout === 'split'
     ? 'pravaah-3d-demo-split.mp4' : 'pravaah-3d-demo.mp4');
+  const staging = resolve(frameDir, 'encoded.mp4');
   await run('ffmpeg', [
     '-y', '-hide_banner', '-loglevel', 'error',
     '-framerate', String(FPS),
@@ -116,8 +123,10 @@ async function encode(frameDir, layout) {
     '-pix_fmt', 'yuv420p',
     '-movflags', '+faststart',
     '-r', String(FPS),
-    file,
+    staging,
   ]);
+  // Only replace the deliverable after a complete, successful encode.
+  await rename(staging, file);
   return file;
 }
 

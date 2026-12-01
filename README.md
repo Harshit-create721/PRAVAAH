@@ -255,6 +255,15 @@ Click two points a known distance apart on a ruler laid in the belt plane, then:
 python edge/vision_node.py --marker-mm 40 --reference-centre 360 --belt-band 406:1019
 ```
 
+Use `--camera INDEX` for the camera actually mounted at the inspection point.
+While this node runs, it also sends a 640 px, 5 fps live preview to **Camera
+inspection** in the dashboard. The preview appears without a joint marker;
+crack length, splice opening and evidence appear only after an in-focus marker
+pass, and millimetre readings require `--marker-mm` or `--mm-per-px`. If frames
+stop for three seconds, the dashboard marks the camera offline and removes the
+last image. `--preview-fps 0` disables the preview; preview JPEGs are kept in
+gateway memory only and are not sent through the public relay.
+
 `--marker-mm` is the printed side length of your ArUco tag and gives a scale
 measured in every frame, so the numbers survive the camera being nudged.
 Without a scale the node **suppresses** its millimetre outputs rather than
@@ -304,6 +313,7 @@ from `server/config.js`; the live version is served at
 | `beltguard/factory/CV-01/telemetry` | ESP32 | every 500 ms |
 | `beltguard/factory/CV-01/joint` | ESP32 | on each marker passage |
 | `beltguard/factory/CV-01/vision` | camera node | on each marker passage |
+| `beltguard/factory/CV-01/camera/frame` | camera node | non-retained JPEG preview, up to 5 fps by default |
 | `beltguard/factory/CV-01/analysis` | your model, later | whenever it scores |
 | `beltguard/factory/CV-01/node/<id>/status` | every node | retained, + last will |
 
@@ -644,7 +654,7 @@ bench rows never contaminate a baseline.
 
 ## 9a. The 3D product demonstration
 
-A scripted 60-second walkthrough of the whole system, running inside the real
+A scripted 45-second walkthrough of the whole system, running inside the real
 dashboard and the real 3D model. It exists in two forms: something you can
 play live in front of a jury, and a rendered MP4 for a slide deck.
 
@@ -652,9 +662,10 @@ play live in front of a jury, and a rendered MP4 for a slide deck.
 npm start                                   # gateway must be running
 open 'http://localhost:8811/?demo=1'        # live, loops forever
 
-npm run record:demo                         # render both MP4s (~20 min)
+npm run record:demo                         # render both MP4s (several minutes)
 node tools/record-demo.js --layout full     # just the 1920x1080 cut
 node tools/record-demo.js --layout split --keep-frames
+node tools/record-demo.js --layout full --out demo-output/jury-45s-2026-09-21
 ```
 
 Output lands in `demo-output/`, which is **gitignored** - the MP4s are build
@@ -667,7 +678,10 @@ artifacts, so regenerate them rather than expecting them in a fresh clone:
 
 ### Everything in it is simulated, and it says so
 
-The values are invented; nothing else is. `web/demo-mode.js` is the only file
+The sensor examples and optical cutaway are simulated. The separately labelled
+36–41 s experiment panel quotes the recorded 18 September observations from
+`docs/joint-vision-backlit.md`; it does not feed them into a live alarm or ML model.
+`web/demo-mode.js` is the only file
 in this repo allowed to make up a sensor reading, it is reachable only behind
 `?demo=1`, and it paints a **SIMULATED DEMONSTRATION DATA** chip that cannot
 be turned off. It reuses the real 3D scene, the real component roster from
@@ -685,33 +699,121 @@ build if a caption starts claiming otherwise.
 
 The fault it shows is the one the shipped config can actually raise:
 vibration against the 0.35 g limit attributing to `drive_bearing`, and
-temperature rise against the 15 K limit attributing to `idlers`.
+temperature rise against the 15 K limit attributing to `idlers`. Rule severity
+matches `server/rules.js`: ≥1× is planned inspection, ≥2× is urgent inspection.
+ML's CRITICAL baseline-deviation status is a separate verdict.
+
+### 45-second jury sequence
+
+| Time | What the video shows |
+|---|---|
+| 0–4 s | Complete mining conveyor with camera, bracket and LED mounted from frame zero |
+| 4–10 s | Four signals; projected sensor labels; trend cards and configured limits |
+| 10–17 s | Move into the labelled inspection-station cutaway: LED inside the loop, return belt, camera below |
+| 17–23 s | Synthetic peak image becomes its actual mask: brightest channel >240, lit pixels ÷ belt-band width², 0.6 s peak capture |
+| 23–31 s | Real dashboard reading rows update on a dimensional monitor, with signal history, vision acquisition gate and separate ML score |
+| 31–41 s | Alert travels through the gateway to both dashboard and phone; the same joint J01 / 0.0500 W² / 0.0200 W² limit appears on both screens |
+| 41–45 s | Closing handoff to the working prototype |
+
+The synthetic camera readout is computed from the pixels actually displayed.
+`web/demo-hardware.js` supplies the mounted assembly, moving splice and cutaway
+filter; `web/demo-presentation.js` draws the readouts and counted mask.
+Example data stays inside `web/demo-mode.js`.
+The optical example is separate from the vibration/thermal/Hall ML model.
+No live camera integration is claimed: the chapter states that the rig's pass
+trigger remains to be connected. The 0.02 threshold is a per-mount sensitivity
+choice; the next experiment still needs to calibrate it.
+
+The refined 45-second film is in `demo-output/jury-45s-v8-sensors-2026-09-21/`
+(`pravaah-45s-refined.mp4`). Its revision fixes hidden sensor housings and the
+abrupt inspection reveal. Actual 3D views dissolve in spatial alignment while
+the camera moves; the LED's diffuser is visible from the lower detail angle.
+Callout endpoints are depth-tested against visible component surfaces.
+The action shot follows a source pulse and travelling event through a
+dimensional gateway to both desktop dashboard and rotating operator phone,
+then holds both alerts for reading. `demo-alert.js` builds separate CSS 3D front/back/edge surfaces,
+while the actual conveyor camera dollies left. It follows the implemented
+alarm event/local-notification path with monitoring enabled and acknowledgement
+pending; it sends no real notification and asserts no delivery SLA.
+`demo-dashboard.js` copies the actual rendered `chan-row` and joint `alarm`
+markup from the demo snapshot, removes IDs/actions/wall-clock age text, and
+animates history from the same state as the conveyor. The earlier real-failure
+chapter has been removed; its five seconds extend monitoring and delivery.
+The v6 composition moves a smaller gateway below the conveyor and leaves
+clear gaps between monitor and phone. Repeated captions/evidence are removed;
+the alarm insert keeps an enlarged title and measurements. History fades out
+completely before alarm text appears, preventing overlapping text.
+The v8 film restores the dark palette. Six sensor housings, attached value
+labels and matching cards highlight in sequence from 1–10 s. The planned
+load-cell and alignment cards show simulated take-up force and centred /
+left-right trip status, generated only in `demo-mode.js`. They add no gateway
+channels or rules. The six-card strip returns to the original four-card
+inspection layout at 10 s; later monitoring and alert delivery retain v6 spacing.
+[Timed voiceover and presenter notes](docs/presentation-45s.md) accompany it.
+The earlier 45-second film, the 90-second files in
+`demo-output/vision-2026-09-21/` and the original 60-second exports remain intact.
 
 ### Changing it
 
-`DEMO_SCRIPT` at the top of `web/demo-mode.js` holds the whole thing - there
-is no animation logic anywhere else.
+`DEMO_SCRIPT` at the top of `web/demo-mode.js` holds the timings and examples.
+Geometry lives in `web/demo-hardware.js`, presentation in
+`web/demo-presentation.js`, and styling in `web/demo-mode.css`.
+`web/demo-compositor.js` blends full/isolated renders using identical camera
+and belt phase. Its fade timing is `inspectionMix()`; there is no geometry pop.
+The studio-lighting branch is opt-in on presentation faces only.
 
 | To change | Edit |
 |---|---|
 | Scene boundaries | `DEMO_SCRIPT.scenes` (must tile 0 -> `duration` with no gap) |
 | Starting readings | `DEMO_SCRIPT.baseline` |
 | How the fault develops | `DEMO_SCRIPT.fault` - `[[t_seconds, value], ...]` keyframes |
-| Which sensor is shown when | `DEMO_SCRIPT.sensors` (`part` must be a real component id) |
+| Sensor tour | `DEMO_SCRIPT.sensors` and `paintReadouts()` |
 | Wording on screen | `captionAt()` |
-| Camera path | `cameraAt()` - `focus(id, tightness)` frames a part the way clicking it does, backed off by `tightness` |
+| Camera path | `presentationCamera()` in `web/demo-presentation.js` |
+| Optical example | `DEMO_SCRIPT.vision` and `demoVisionAt()` |
+| Dashboard monitor and delivery choreography | `demo-dashboard.js` and `demo-alert.js` |
 
 Run `npm run test:demo` after editing; it checks the scenes still tile, the
 fault still develops monotonically, belt speed still follows rpm, and no
 forbidden claim has crept into a caption.
+It also compares demo severities with the real gateway and checks the pixel
+count, band normalisation and vision acquisition gates. Browser verification:
+`node tools/check-demo.js http://localhost:8813` (point at an offline gateway).
+This checks both layouts, out-of-order frame repeatability, normal-dashboard
+isolation and unchanged gateway data; screenshots land in `demo-output/jury-review/`.
+Pass an optional second argument to choose a different screenshot directory.
+The check also verifies callout visibility using actual scene depth and rejects
+label/panel overlap. Pixel comparisons tolerate at most 32 one-level channel
+rounding differences across a 1920×1080 frame, accounting for Chrome text-edge
+blending without permitting geometry or layout changes.
+
+### Render by shot
+
+[Shot plan](docs/film-shot-plan.md) records the purpose, framing and edit of
+each shot. This renderer retains numbered shot folders, PNG source sequences,
+individual H.264 clips and source-hash manifests:
+
+```sh
+node tools/render-demo-shots.js --url http://localhost:8813 --out demo-output/jury-45s-v8-sensors-2026-09-21
+node tools/render-demo-shots.js --url http://localhost:8813 --out demo-output/rough --fps 12 --scale 0.5
+node tools/render-demo-shots.js --url http://localhost:8813 --out demo-output/jury-45s-v8-sensors-2026-09-21 --shot detection,alert
+node tools/render-demo-shots.js --out demo-output/jury-45s-v8-sensors-2026-09-21 --assemble-only
+```
+
+Use `--shot` for selected comma-separated scene IDs. Assembly refuses stale
+shots if their source hash, resolution or frame rate differs. The master is
+`pravaah-45s-refined.mp4`; FFmpeg only encodes and joins actual rendered views.
 
 ### How the recording works
 
 `tools/record-demo.js` is a deterministic renderer, not a screen capture. It
 drives headless Chrome at exactly 1920x1080, calls
-`__pravaahDemo.renderFrame(n)` for each frame, and encodes the PNGs with
+`__pravaahDemo.renderAt(n / fps)` for each frame, and encodes the PNGs with
 ffmpeg. Nothing is timed against the wall clock, so no frame is ever dropped
-and two runs produce identical output.
+and seeking to the same time produces the same frame in a fixed browser.
+`--fps` controls both sampling and encoding, so changing it preserves duration.
+`--out` chooses the output folder. Each render uses a unique temporary frame
+directory, and the deliverable is replaced only after encoding succeeds.
 
 That required belt position to be a pure function of time:
 `advanceMotion()` integrates `dt`, so a frame would otherwise depend on which

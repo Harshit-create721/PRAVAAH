@@ -13,7 +13,7 @@ export default {
   timeZone: 'Asia/Kolkata',
 
   // HTTP + WebSocket for the dashboard UI.
-  http: { host: '0.0.0.0', port: 8811 },
+  http: { host: '0.0.0.0', port: Number(process.env.PRAVAAH_HTTP_PORT ?? 8811) },
 
   // Embedded MQTT broker. The ESP32 and the vision node connect here.
   // Set `embedded: false` and point `url` at an external broker
@@ -21,8 +21,8 @@ export default {
   mqtt: {
     embedded: true,
     host: '0.0.0.0',
-    port: 1883,
-    url: 'mqtt://127.0.0.1:1883',
+    port: Number(process.env.PRAVAAH_MQTT_PORT ?? 1883),
+    url: `mqtt://127.0.0.1:${process.env.PRAVAAH_MQTT_PORT ?? 1883}`,
     // Optional. If set, nodes must supply these. Leave null for an open
     // lab network; set them before anything leaves the bench.
     username: null,
@@ -32,7 +32,7 @@ export default {
   // Data retention. Raw frames are kept for `rawDays`; per-joint records and
   // alarms are kept indefinitely (they are the longitudinal health record).
   storage: {
-    file: 'data/beltguard.db',
+    file: process.env.PRAVAAH_DB_FILE ?? 'data/beltguard.db',
     rawDays: 14,
   },
 

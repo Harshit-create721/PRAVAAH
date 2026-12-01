@@ -186,6 +186,17 @@ from the start — is still open.
 
 ## How to run
 
+The dashboard now has a separate live camera preview. `vision_node.py` publishes
+small JPEGs on `beltguard/<site>/<conveyor>/camera/frame` (5 fps by default),
+and the local gateway serves only its freshest frame at
+`/api/camera/frame?conveyor=CV-01`. This does not require a marker, does not
+produce a crack verdict, and stops displaying an image three seconds after
+frames cease. The **latest camera pass** readout uses the existing calibrated
+per-pass measurements and links to its saved evidence frame; the preview itself
+is neither archived nor sent through the remote relay. A camera mount and
+sensor wiring alone do not establish that ArUco passage detection and
+calibration are working on the current rig; verify those with a real pass.
+
 Vision node, backlit (needs an ArUco tag on the belt for pass identity, and a
 front light dim enough that the belt never saturates):
 
@@ -242,7 +253,8 @@ never be committed.
 
 ## Next steps
 
-1. Re-splice the belt. Nothing runs until then.
+1. **Completed per user, 21 September:** belt repaired and running again.
+   No new calibration measurements or pass-trigger installation were reported.
 2. Measure the belt width with calipers.
 3. Bond the ArUco tag (20 mm) so the node can publish; or add a per-lap joint
    event to the serial firmware so the magnet can trigger the camera.

@@ -221,6 +221,7 @@ function render() {
   renderChannels(cv);
   renderTrendOptions(cv);
   renderJoints(cv);
+  renderCameraInspection(cv);
   renderAlarms(cv);
   renderNodes();
   renderGaps(cv);
@@ -429,6 +430,11 @@ let motionVisible = true;
 let motionRaf = 0;
 let motionFrameAt = 0;
 let sceneCache = null;
+// Only the explicitly requested presentation can populate these. A normal
+// monitoring session must never imply that this camera station is installed.
+let demoSceneFaces = [];
+let demoSceneMarks = [];
+let demoSceneFilter = null;
 
 function beltDrive() {
   const channel = lastCv?.channels?.belt_speed;
@@ -825,6 +831,12 @@ function drawScene() {
     jointBands.push({ id: j.id, cid, x, y: cy + r + 3, state });
   });
 
+  faces.push(...demoSceneFaces);
+  if (demoSceneFilter) faces.splice(0, faces.length, ...faces.filter(demoSceneFilter));
+  if (demoSceneFaces.length) for (const face of faces) {
+    face.textureStrength = .16; face.studio = true;
+  }
+
   // ---- a part picked out in the roster gets a halo so the eye lands on it
   if (focusComp) {
     for (const f of faces) if (f.comp === focusComp) f.cls = `${f.cls ? f.cls + ' ' : ''}sch-focus-part`;
@@ -846,7 +858,8 @@ function paintScene() {
   if (!sceneCache) return;
   const svg = $('schematic');
   const { faces, prepared, secOpts, paint, bench } = sceneCache;
-  const marks = motionFaces(Scene3D, M, secOpts, motion, paint, bench);
+  let marks = motionFaces(Scene3D, M, secOpts, motion, paint, bench);
+  marks.push(...demoSceneMarks);
   if (!bench) {
     marks.push(...miningMaterialFaces(Scene3D, M, secOpts, motion));
     const stripe = (id) => ({ ...paint(id, '#718792'), color: VAGUE.has(compIndex[id]?.state ?? 'unmonitored')
@@ -862,6 +875,10 @@ function paintScene() {
     for (const x of RETURN_X) marks.push(...rollerMotionFaces(
       [x, M.cy - M.r - 7.1, -M.width * .47], [x, M.cy - M.r - 7.1, M.width * .47],
       6, motion.travel / 6, stripe('return_idlers')));
+  }
+  if (demoSceneFilter) marks = marks.filter(demoSceneFilter);
+  if (demoSceneFaces.length) for (const face of marks) {
+    face.textureStrength = .16; face.studio = true;
   }
   preparedFaces = [...prepared, ...Scene3D.prepare(marks, cam)];
   const textures = $('modelTextures').getAttribute('aria-pressed') === 'true';
@@ -1592,6 +1609,102 @@ function drawSeries(canvas, points, unit, color = LAMP) {
 
 // ----------------------------------------------------------------- joints
 
+function renderCameraInspection(cv) {
+  const last = cv.joints.map(j => ({ joint: j, pass: j.lastVision }))
+    .filter(x => x.pass && Number.isFinite(x.pass.ts))
+    .sort((a, b) => b.pass.ts - a.pass.ts)[0];
+  const fields = ['inspectionCrack', 'inspectionOpening', 'inspectionSeam', 'inspectionQuality'];
+  const evidence = $('inspectionEvidence');
+  evidence.hidden = true;
+  evidence.removeAttribute('href');
+  if (!last) {
+    $('inspectionJoint').textContent = 'No camera pass this session';
+    $('inspectionTime').textContent = 'The live image is separate from pass measurements.';
+    for (const id of fields) $(id).textContent = 'NO MEASUREMENT';
+    $('inspectionNote').textContent = 'Crack readings appear after a calibrated, in-focus joint pass.';
+    return;
+  }
+
+  const { joint, pass } = last;
+  const v = pass.values ?? {};
+  $('inspectionJoint').textContent = joint.label ?? joint.id;
+  $('inspectionTime').textContent = `Measured ${plantDayTime(pass.ts)} · ${ago(pass.ts)}`;
+  $('inspectionCrack').textContent = Number.isFinite(v.crack_length) ? `${num(v.crack_length, 1)} mm` : 'NO MEASUREMENT';
+  $('inspectionOpening').textContent = Number.isFinite(v.opening) ? `${num(v.opening, 2)} mm` : 'NO MEASUREMENT';
+  $('inspectionSeam').textContent = Number.isFinite(v.seam_open_area) ? `${num(v.seam_open_area, 4)} W²` : 'NO MEASUREMENT';
+  $('inspectionQuality').textContent = Number.isFinite(pass.image_quality)
+    ? `${Math.round(pass.image_quality * 100)}%` : 'NO MEASUREMENT';
+  const visionAlarm = (cv.alarms ?? []).find(a => a.joint_id === joint.id && parseEvidence(a)?.source === 'vision');
+  $('inspectionNote').textContent = visionAlarm
+    ? `Open camera-related alarm: ${visionAlarm.message}`
+    : Number.isFinite(v.crack_length)
+      ? 'Measured linear feature. Review the evidence frame to confirm damage.'
+      : 'No calibrated crack value reported for this pass.';
+  if (/^\/evidence\/[A-Za-z0-9_.-]+\.jpe?g$/i.test(pass.evidence_frame ?? '')) {
+    evidence.href = pass.evidence_frame;
+    evidence.hidden = false;
+  }
+}
+
+let cameraPreviewUrl = null;
+let cameraFetchPending = false;
+
+function cameraUnavailable(message = 'Waiting for camera frames') {
+  const img = $('cameraFrame');
+  img.hidden = true;
+  img.removeAttribute('src');
+  if (cameraPreviewUrl) URL.revokeObjectURL(cameraPreviewUrl);
+  cameraPreviewUrl = null;
+  $('cameraEmpty').hidden = false;
+  $('cameraEmpty').textContent = message;
+  $('cameraLive').textContent = 'CAMERA OFFLINE';
+  $('cameraLive').dataset.state = 'offline';
+  $('cameraAge').textContent = 'No live image';
+}
+
+async function updateCameraPreview() {
+  if (DEMO || cameraFetchPending || document.hidden) return;
+  const conveyor = currentConveyor()?.id;
+  if (!conveyor) return;
+  cameraFetchPending = true;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 2500);
+  try {
+    const response = await fetch(`/api/camera/frame?conveyor=${encodeURIComponent(conveyor)}`,
+      { cache: 'no-store', signal: controller.signal });
+    if (!response.ok) throw new Error('camera unavailable');
+    const blob = await response.blob();
+    if (currentConveyor()?.id !== conveyor) return;
+    const nextUrl = URL.createObjectURL(blob);
+    const img = $('cameraFrame');
+    const previousUrl = cameraPreviewUrl;
+    cameraPreviewUrl = nextUrl;
+    img.onload = () => { if (previousUrl) URL.revokeObjectURL(previousUrl); };
+    img.onerror = () => { if (previousUrl) URL.revokeObjectURL(previousUrl); cameraUnavailable('Camera frame could not be displayed'); };
+    img.src = nextUrl;
+    img.hidden = false;
+    $('cameraEmpty').hidden = true;
+    $('cameraLive').textContent = 'LIVE CAMERA';
+    $('cameraLive').dataset.state = 'live';
+    const receivedAt = Number(response.headers.get('x-frame-received-at'));
+    $('cameraAge').textContent = Number.isFinite(receivedAt) && receivedAt > 0
+      ? `Frame received ${ago(receivedAt)}` : 'Live preview';
+  } catch {
+    if (currentConveyor()?.id === conveyor) cameraUnavailable('No live camera frames from the vision node');
+  } finally {
+    clearTimeout(timeout);
+    cameraFetchPending = false;
+  }
+}
+
+if (!DEMO) {
+  setInterval(updateCameraPreview, 200);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) cameraUnavailable('Preview paused while tab is hidden');
+    else updateCameraPreview();
+  });
+}
+
 function renderJoints(cv) {
   const tb = $('jointTable').querySelector('tbody');
   if (!cv.joints.length) {
@@ -2068,9 +2181,43 @@ if (DEMO) {
   const { startDemo } = await import('./demo-mode.js');
   startDemo({
     cam, HOME,
+    scene: Scene3D, geometry: M,
+    sceneCanvas: $('schematicCanvas'),
+    pickWorld: (point) => {
+      const p=Scene3D.project(point,cam);
+      return Scene3D.pick(preparedFaces,p[0],p[1]);
+    },
+    visibleAnchor: (component, preferred) => {
+      const visible=point=>{
+        const p=Scene3D.project(point,cam);
+        return Scene3D.pick(preparedFaces,p[0],p[1])===component;
+      };
+      if(visible(preferred)) return preferred;
+      const candidates=[];
+      for(const face of preparedFaces) if(face.comp===component) {
+        const centre=face.modelPoints.reduce((v,p)=>v.map((n,i)=>n+p[i]/face.modelPoints.length),[0,0,0]);
+        candidates.push(centre,...face.modelPoints.map(p=>p.map((n,i)=>n*.7+centre[i]*.3)));
+      }
+      candidates.sort((a,b)=>Math.hypot(...a.map((v,i)=>v-preferred[i]))-Math.hypot(...b.map((v,i)=>v-preferred[i])));
+      return candidates.find(visible)??preferred;
+    },
+    setSceneExtras: (faces, marks, filter = null) => {
+      demoSceneFaces = faces; demoSceneMarks = marks; demoSceneFilter = filter;
+    },
+    extraSceneStats: () => ({
+      components: [...new Set(demoSceneFaces.map(f => f.comp).filter(Boolean))],
+      staticFaces: demoSceneFaces.length, movingFaces: demoSceneMarks.length,
+    }),
+    project: (point) => {
+      const p = Scene3D.project(point, cam);
+      const rect = $('schematic').getBoundingClientRect();
+      const scale = Math.min(rect.width / 872, rect.height / 420);
+      return [rect.x + (rect.width - 872 * scale) / 2 + p[0] * scale,
+        rect.y + (rect.height - 420 * scale) / 2 + p[1] * scale];
+    },
     push: (s) => { snap = s; snapshotReceivedAt = Date.now(); render(); },
     focusTarget: (id) => focusTargetFor(id),
-    drawStatic: () => requestDraw(false),
+    drawStatic: () => drawScene(),
     // Absolute belt position, in belt loops since the demo started.
     // advanceMotion() integrates dt, so a frame would depend on which frames
     // ran before it; setting the position outright keeps every frame pure in

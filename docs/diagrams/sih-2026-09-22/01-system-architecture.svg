@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" role="img" aria-labelledby="title desc"><title id="title">PRAVAAH system architecture</title><desc id="desc">Installed vibration, infrared temperature and Hall sensors feed ESP32 USB serial nodes and an MQTT bridge. A local gateway validates data, evaluates rules and separate sensor ML, stores records and serves a dashboard. Vision integration and extra sensors are pending. An optional relay supports the connected Android app.</desc><defs><marker id="teal" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#58dfca"/></marker><marker id="amber" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#f1c27b"/></marker><marker id="muted" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#6e8997"/></marker></defs><g font-family="Arial, Helvetica, sans-serif"><rect width="1920" height="1080" fill="#0b151c"/>
+<text x="72" y="66" font-size="28" fill="#edf5f7" font-weight="700" text-anchor="start">PRAVAAH</text>
+<text x="255" y="66" font-size="20" fill="#b3c9d3" font-weight="400" text-anchor="start">/  CONVEYOR INTELLIGENCE</text>
+<text x="1848" y="66" font-size="20" fill="#b3c9d3" font-weight="400" text-anchor="end">SIH26008  /  01</text>
+<text x="72" y="151" font-size="54" fill="#edf5f7" font-weight="700" text-anchor="start">PRAVAAH system architecture</text>
+<text x="72" y="201" font-size="28" fill="#b3c9d3" font-weight="400" text-anchor="start">Local sensing, on-site analysis and operator visibility</text>
+<text x="72" y="280" font-size="22" fill="#58dfca" font-weight="700" text-anchor="start">01 / SENSING</text>
+<text x="730" y="280" font-size="22" fill="#58dfca" font-weight="700" text-anchor="start">02 / ON-SITE GATEWAY</text>
+<text x="1440" y="280" font-size="22" fill="#58dfca" font-weight="700" text-anchor="start">03 / OPERATORS</text>
+<rect x="72" y="324" width="510" height="198" rx="5" fill="#10222c" stroke="#58dfca" stroke-width="2" />
+<text x="98" y="370" font-size="30" fill="#edf5f7" font-weight="700" text-anchor="start">Installed pilot sensors</text>
+<text x="98" y="410" font-size="25" fill="#b3c9d3" font-weight="400" text-anchor="start">Vibration · ADXL345</text>
+<text x="98" y="445" font-size="25" fill="#b3c9d3" font-weight="400" text-anchor="start">IR temperature · MLX90614</text>
+<text x="98" y="480" font-size="25" fill="#b3c9d3" font-weight="400" text-anchor="start">Belt speed · Hall sensor</text>
+<text x="98" y="557" font-size="25" fill="#b3c9d3" font-weight="400" text-anchor="start">ESP32 nodes → USB serial → MQTT</text>
+<rect x="72" y="610" width="510" height="139" rx="5" fill="#10222c" stroke="#f1c27b" stroke-width="2" stroke-dasharray="10 8"/>
+<text x="98" y="656" font-size="30" fill="#edf5f7" font-weight="700" text-anchor="start">Backlit joint inspection</text>
+<text x="98" y="696" font-size="25" fill="#b3c9d3" font-weight="400" text-anchor="start">Camera + LED · vision node</text>
+<text x="98" y="727" font-size="22" fill="#f1c27b" font-weight="400" text-anchor="start">Pilot pass integration pending</text>
+<rect x="72" y="806" width="510" height="124" rx="5" fill="#10222c" stroke="#f1c27b" stroke-width="2" stroke-dasharray="10 8"/>
+<text x="98" y="852" font-size="30" fill="#edf5f7" font-weight="700" text-anchor="start">Planned sensing</text>
+<text x="98" y="892" font-size="25" fill="#b3c9d3" font-weight="400" text-anchor="start">Take-up load cell · belt alignment</text>
+<rect x="730" y="324" width="540" height="606" rx="5" fill="#10222c" stroke="#58dfca" stroke-width="2" />
+<text x="760" y="368" font-size="22" fill="#58dfca" font-weight="700" text-anchor="start">LOCAL PROCESSING</text>
+<text x="760" y="418" font-size="31" fill="#edf5f7" font-weight="700" text-anchor="start">MQTT intake + validation</text>
+<text x="760" y="459" font-size="25" fill="#b3c9d3" font-weight="400" text-anchor="start">Accept valid measurements</text>
+<text x="760" y="495" font-size="25" fill="#b3c9d3" font-weight="400" text-anchor="start">Reject invalid data with a reason</text>
+<path d="M760 528 H1240" fill="none" stroke="#6e8997" stroke-width="1" stroke-linejoin="round"  />
+<text x="760" y="572" font-size="28" fill="#edf5f7" font-weight="700" text-anchor="start">Threshold rules</text>
+<text x="760" y="608" font-size="24" fill="#b3c9d3" font-weight="400" text-anchor="start">Measured limits + joint trends</text>
+<text x="760" y="665" font-size="28" fill="#edf5f7" font-weight="700" text-anchor="start">Sensor ML</text>
+<text x="760" y="701" font-size="24" fill="#b3c9d3" font-weight="400" text-anchor="start">Baseline deviation, shown separately</text>
+<path d="M760 737 H1240" fill="none" stroke="#6e8997" stroke-width="1" stroke-linejoin="round"  />
+<text x="760" y="783" font-size="29" fill="#edf5f7" font-weight="700" text-anchor="start">SQLite + HTTP / WebSocket</text>
+<text x="760" y="824" font-size="23" fill="#b3c9d3" font-weight="400" text-anchor="start">History · alarms · operator actions</text>
+<text x="760" y="860" font-size="23" fill="#b3c9d3" font-weight="400" text-anchor="start">Local dashboard works without internet</text>
+<path d="M582 423 H730" fill="none" stroke="#58dfca" stroke-width="3" stroke-linejoin="round"  marker-end="url(#teal)"/>
+<text x="651" y="398" font-size="21" fill="#b3c9d3" font-weight="400" text-anchor="middle">MQTT</text>
+<path d="M582 678 H650 V467 H730" fill="none" stroke="#f1c27b" stroke-width="3" stroke-linejoin="round" stroke-dasharray="10 8" marker-end="url(#amber)"/>
+<path d="M582 867 H691 V495 H730" fill="none" stroke="#f1c27b" stroke-width="3" stroke-linejoin="round" stroke-dasharray="10 8" marker-end="url(#amber)"/>
+<rect x="1440" y="324" width="408" height="198" rx="5" fill="#10222c" stroke="#58dfca" stroke-width="2" />
+<text x="1466" y="370" font-size="29" fill="#edf5f7" font-weight="700" text-anchor="start">Dashboard + 3D twin</text>
+<text x="1466" y="410" font-size="25" fill="#b3c9d3" font-weight="400" text-anchor="start">Live readings + trends</text>
+<text x="1466" y="445" font-size="25" fill="#b3c9d3" font-weight="400" text-anchor="start">Measured alarm evidence</text>
+<text x="1466" y="480" font-size="25" fill="#b3c9d3" font-weight="400" text-anchor="start">Plant LAN</text>
+<path d="M1270 423 H1440" fill="none" stroke="#58dfca" stroke-width="3" stroke-linejoin="round"  marker-end="url(#teal)"/>
+<text x="1355" y="394" font-size="20" fill="#b3c9d3" font-weight="400" text-anchor="middle">WebSocket</text>
+<rect x="1440" y="610" width="408" height="139" rx="5" fill="#10222c" stroke="#f1c27b" stroke-width="2" stroke-dasharray="10 8"/>
+<text x="1466" y="656" font-size="29" fill="#edf5f7" font-weight="700" text-anchor="start">Optional relay</text>
+<text x="1466" y="696" font-size="25" fill="#b3c9d3" font-weight="400" text-anchor="start">Remote link · off by default</text>
+<path d="M1270 678 H1440" fill="none" stroke="#f1c27b" stroke-width="3" stroke-linejoin="round" stroke-dasharray="10 8" marker-end="url(#amber)"/>
+<text x="1355" y="650" font-size="20" fill="#f1c27b" font-weight="400" text-anchor="middle">Outbound</text>
+<rect x="1440" y="806" width="408" height="124" rx="5" fill="#10222c" stroke="#58dfca" stroke-width="2" />
+<text x="1466" y="852" font-size="28" fill="#edf5f7" font-weight="700" text-anchor="start">Android operator app</text>
+<text x="1466" y="892" font-size="25" fill="#b3c9d3" font-weight="400" text-anchor="start">Connected alarm monitoring</text>
+<path d="M1644 749 V806" fill="none" stroke="#f1c27b" stroke-width="3" stroke-linejoin="round" stroke-dasharray="10 8" marker-end="url(#amber)"/>
+<path d="M72 995 H1848" fill="none" stroke="#6e8997" stroke-width="1" stroke-linejoin="round"  />
+<text x="72" y="1031" font-size="22" fill="#b3c9d3" font-weight="400" text-anchor="start">Solid: current local path    ·    Dashed: planned, pending or optional</text>
+<text x="1848" y="1031" font-size="21" fill="#b3c9d3" font-weight="400" text-anchor="end">Pilot rig data · mining-conveyor twin</text>
+</g></svg>

@@ -20,6 +20,7 @@ import { componentStatus } from './components.js';
 import { createRelayPublisher } from './relay-publisher.js';
 import { applySensorHealth } from './sensor-health.js';
 import { createMLWorker } from './ml-worker.js';
+import { CameraPreviewStore } from './camera-preview.js';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const WEB = join(ROOT, 'web');
@@ -86,6 +87,7 @@ try {
 }
 
 const nodeSeen = new Map(); // nodeId -> { ts, conveyor, meta }
+const cameraPreviews = new CameraPreviewStore({ maxAgeMs: config.freshness.liveMs });
 const mlWorkers = new Map(config.conveyors.map(c => [c.id,
   createMLWorker({ root: ROOT, conveyor: c.id })]));
 for (const worker of mlWorkers.values()) worker.start();
@@ -273,6 +275,16 @@ function onJointPass(cv, payload, raw, source) {
   j.last = mergedValues;
   if (merged.evidence_frame) j.evidence_frame = merged.evidence_frame;
   if (merged.image_quality !== null) j.image_quality = merged.image_quality;
+  // A later ESP32 pass can update `j.last`; keep the last camera inspection
+  // separate so the dashboard never presents merged sensor data as a new
+  // crack measurement.
+  if (source === 'vision' && (r.ok || rec.evidence_frame)) {
+    j.lastVision = {
+      ts: r.ts, receivedAt: Date.now(), values: { ...r.values },
+      image_quality: rec.image_quality, cv_confidence: rec.cv_confidence,
+      evidence_frame: rec.evidence_frame,
+    };
+  }
 
   // Evaluate BEFORE folding this pass into the baseline, so a bad pass is
   // judged against clean history rather than partly against itself.
@@ -375,9 +387,19 @@ function handleMessage(topic, buf) {
   const parts = topicParts(topic);
   if (!parts || parts.site !== config.site) return;
   const cv = live.get(parts.conveyor);
-  const raw = buf.toString('utf8');
+  if (!cv) { store.reject(topic, `unknown conveyor "${parts.conveyor}"`, ''); return; }
 
-  if (!cv) { store.reject(topic, `unknown conveyor "${parts.conveyor}"`, raw); return; }
+  // The preview topic is binary, ephemeral, and local to this gateway. Never
+  // parse/log it as JSON or forward pixels over the optional public relay.
+  if (parts.kind === 'camera') {
+    if (parts.rest.length !== 1 || parts.rest[0] !== 'frame' || !cameraPreviews.accept(cv.id, buf)) {
+      cv.counters.rejects++;
+      store.reject(topic, 'invalid camera JPEG or topic', '');
+    }
+    return;
+  }
+
+  const raw = buf.toString('utf8');
 
   let payload;
   try { payload = JSON.parse(raw); }
@@ -609,6 +631,16 @@ const server = http.createServer(async (req, res) => {
 
   if (p === '/api/state') return json(res, 200, snapshot());
 
+  if (p === '/api/camera/frame' && req.method === 'GET') {
+    const conveyor = url.searchParams.get('conveyor') ?? config.conveyors[0].id;
+    if (!live.has(conveyor)) return json(res, 404, { error: 'unknown conveyor' });
+    const frame = cameraPreviews.get(conveyor);
+    if (!frame) return json(res, 503, { error: 'live camera frame unavailable' });
+    res.writeHead(200, { 'content-type': 'image/jpeg', 'content-length': frame.bytes.length,
+      'cache-control': 'no-store', 'x-frame-received-at': String(frame.receivedAt) });
+    return res.end(frame.bytes);
+  }
+
   if (p === '/api/history') {
     try {
       return json(res, 200, await executeCommand({
@@ -673,6 +705,7 @@ const server = http.createServer(async (req, res) => {
         telemetry: TOPICS.telemetry(config.site, '<conveyor_id>'),
         joint: TOPICS.jointEvent(config.site, '<conveyor_id>'),
         vision: TOPICS.vision(config.site, '<conveyor_id>'),
+        cameraFrame: TOPICS.cameraFrame(config.site, '<conveyor_id>'),
         analysis: TOPICS.analysis(config.site, '<conveyor_id>'),
         nodeStatus: TOPICS.nodeStatus(config.site, '<conveyor_id>'),
       },

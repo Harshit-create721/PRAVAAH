@@ -3,6 +3,12 @@
 Two diagrams, both generated from Graphviz sources in `docs/diagrams/` so they
 can be re-rendered when the rig changes instead of being redrawn by hand.
 
+For the SIH pitch, use the [presentation diagram set](diagrams/sih-2026-09-22/README.md):
+system architecture, backlit vision workflow and alert delivery, in the film's
+dark palette. Each includes an editable SVG and a 4K PNG. Those simplified
+diagrams reflect the newer backlit vision work and planned tension/alignment
+sensors; the detailed Graphviz diagrams below retain their earlier snapshot.
+
 | Diagram | Source | Answers |
 |---|---|---|
 | System architecture | `diagrams/architecture.dot` | What are the parts, where does each one run, what talks to what |

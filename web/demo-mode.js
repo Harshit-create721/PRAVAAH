@@ -2,7 +2,8 @@
  * PRAVAAH demonstration mode.
  *
  * ============================ READ THIS FIRST ============================
- * EVERY SENSOR VALUE THIS FILE PRODUCES IS SIMULATED. Nothing here reaches
+ * EVERY LIVE-SENSOR EXAMPLE THIS FILE PRODUCES IS SIMULATED.
+ * Nothing here reaches
  * the gateway, the store, the rules engine or the ML service, and nothing
  * here is presented in code as model output. The repo's standing rule is
  * README.md:58 - "Sensor channels display actual measurements. There is no
@@ -14,8 +15,8 @@
  * What it re-uses, rather than re-implements: the real 3D scene, the real
  * component roster fetched from /api/state, the real status colours, the
  * real alarm message formats and the real ML status thresholds
- * (ML/SIH-2026/models/thresholds.json). What it invents: the numbers, and
- * only the numbers.
+ * (ML/SIH-2026/models/thresholds.json). The vision chapter adds an illustrative
+ * optical cutaway and synthetic camera pixels; their labels identify them.
  *
  * Claims this script is careful NOT to make, because the system cannot
  * support them (see ML/SIH-2026/AGENTS.md section 2):
@@ -28,16 +29,28 @@
  * ========================================================================
  */
 
+import { createPresentation, paintPresentation, presentationCamera, inspectionMix } from './demo-presentation.js';
+import { inspectionHardware, highlightHardware, movingSplice, inspectionCutaway } from './demo-hardware.js';
+import { createContextDissolve } from './demo-compositor.js';
+
 /**
- * The whole demonstration, as data. Change timings and values here; no
- * scene, camera or caption logic is hardcoded anywhere else.
+ * Demonstration timings and examples. The main conveyor
+ * is the product's real 3D model with a demo-only mounted inspection station.
  */
 export const DEMO_SCRIPT = {
   fps: 30,
-  duration: 60,
+  duration: 45,
 
   /** Steady-state readings before the simulated fault begins. */
-  baseline: { vibration_rms: 0.28, temperature: 38.4, ambient: 32.0, hall_rpm: 124 },
+  baseline: { vibration_rms: 0.28, temperature: 38.4, ambient: 32.0, hall_rpm: 20.7 },
+
+  // Display-only examples requested for planned sensors. Take-up force is
+  // not a calibrated belt-tension conversion. Edge switches are binary;
+  // they cannot report a millimetre offset or a slip probability.
+  planned: {
+    takeup_force_n: [[0,120],[2,122],[4,119],[6,121],[8,124],[10,122],[45,122]],
+    alignment_left: 0, alignment_right: 0,
+  },
 
   /**
    * Simulated degradation. Keyframes are [t_seconds, value] and interpolate
@@ -45,10 +58,10 @@ export const DEMO_SCRIPT = {
    * beltLengthM so the two can never disagree on screen.
    */
   fault: {
-    vibration_rms: [[27, 0.28], [30, 0.65], [34, 1.20], [60, 1.20]],
-    temperature: [[27, 38.4], [30, 45.0], [34, 53.0], [60, 53.0]],
-    hall_rpm: [[27, 124], [30, 118], [34, 108], [60, 108]],
-    anomaly_score: [[27, 11.2], [30, 41.5], [33, 71.8], [36, 96.4], [60, 96.4]],
+    vibration_rms: [[23, 0.28], [24.5, 0.49], [26, 0.84], [45, 0.84]],
+    temperature: [[23, 38.4], [24.5, 43.0], [26, 50.5], [45, 50.5]],
+    hall_rpm: [[23, 20.7], [24.5, 19.5], [26, 18.0], [45, 18.0]],
+    anomaly_score: [[23, 11.2], [24.5, 41.5], [26, 71.8], [29, 96.4], [45, 96.4]],
   },
 
   /**
@@ -60,33 +73,54 @@ export const DEMO_SCRIPT = {
   /** Rule limits, mirroring server/config.js thresholds for CV-01. */
   ruleLimits: { vibrationRmsG: 0.35, tempRiseC: 15 },
 
+  // A separate optical example, not a fourth input to the trained ML model.
+  // Synthetic camera pixels are made here, inside the permitted demo fence.
+  // Threshold/window mirror edge/vision_node.py and server/config.js.
+  vision: {
+    t0: 0, setupEnd: 17, measureEnd: 26, alertEnd: 41, t1: 45,
+    bright: 240, passWindowS: 0.6, limit: 0.02,
+    frameWidth: 400, frameHeight: 224, bandTop: 32, bandBottom: 192,
+    soundArea: 0.004, openArea: 0.05,
+    jointId: 'J01',
+  },
+
   /**
-   * The three sensors on the rig, each tied to the component the gateway
-   * actually attributes its readings to (server/rules.js `component:`).
+   * Three rig sensors plus the separate vision pipeline. Sensor readings
+   * retain the gateway's component attribution (server/rules.js).
    */
   sensors: [
-    { at: 5.0, part: 'drive_bearing', name: 'ADXL345', role: 'VIBRATION SENSOR',
+    { at: 1.0, key:'vibration', part:'demo_vibration', name: 'ADXL345', role: 'VIBRATION SENSOR',
       note: 'Triaxial accelerometer on the drive-end bearing housing' },
-    { at: 8.5, part: 'idlers', name: 'GY-906 (MLX90614)', role: 'TEMPERATURE SENSOR',
+    { at: 2.5, key:'thermal', part:'demo_thermal', name: 'GY-906 (MLX90614)', role: 'TEMPERATURE SENSOR',
       note: 'Non-contact infrared spot on the idler surface' },
-    { at: 11.5, part: 'drive_pulley', name: 'A3144', role: 'SPEED SENSOR',
+    { at: 4.0, key:'speed', part:'demo_speed', name: 'A3144', role: 'SPEED SENSOR',
       note: 'Hall effect pickup, one magnet per belt loop' },
+    { at: 5.5, key:'camera', part: 'demo_camera', name: 'CAMERA + BACKLIGHT', role: 'JOINT VISION',
+      note: 'Transmitted light through the splice' },
+    { at:7.0, key:'tension', part:'demo_tension', name:'TAKE-UP LOAD CELL', role:'LOAD / TENSION',
+      planned:true, note:'Simulated take-up force; planned hardware' },
+    { at:8.5, key:'alignment', part:'demo_alignment', name:'PAIRED EDGE SWITCHES', role:'BELT ALIGNMENT',
+      planned:true, note:'Simulated left/right switch state; planned hardware' },
   ],
 
   scenes: [
-    { id: 'overview', t0: 0, t1: 5 },
-    { id: 'sensors', t0: 5, t1: 14 },
-    { id: 'acquisition', t0: 14, t1: 21 },
-    { id: 'normal', t0: 21, t1: 27 },
-    { id: 'fault', t0: 27, t1: 38 },
-    { id: 'fusion', t0: 38, t1: 47 },
-    { id: 'maintenance', t0: 47, t1: 55 },
-    { id: 'end', t0: 55, t1: 60 },
+    { id: 'overview', t0: 0, t1: 4 },
+    { id: 'sensors', t0: 4, t1: 10 },
+    { id: 'vision', t0: 10, t1: 17 },
+    { id: 'measurement', t0: 17, t1: 23 },
+    { id: 'detection', t0: 23, t1: 31 },
+    { id: 'alert', t0: 31, t1: 41 },
+    { id: 'end', t0: 41, t1: 45 },
   ],
 };
 
-/** Scene 4 ("Normal operation") is where a status verdict first exists. */
-const COLOUR_FROM = 21;
+export function sensorFocusAt(t,script=DEMO_SCRIPT) {
+  if(t<script.sensors[0].at||t>=10)return null;
+  return script.sensors.findLast(s=>t>=s.at);
+}
+
+/** The instrument tour introduces the monitored status, four seconds in. */
+const COLOUR_FROM = 4;
 
 // ------------------------------------------------------------------ maths
 
@@ -96,6 +130,56 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 /** Progress of `t` through [t0, t1], clamped. */
 const phase = (t, t0, t1) => clamp((t - t0) / (t1 - t0 || 1), 0, 1);
+
+// Same ratio ladder as server/rules.js gauge(). ML's CRITICAL score is a
+// separate verdict; it must not invent a critical threshold-rule severity.
+const ruleLevel = (ratio) => ratio >= 2 ? 'urgent_inspection'
+  : ratio >= 1 ? 'planned_inspection' : null;
+
+/** A deterministic, explicitly synthetic camera frame and its actual mask.
+ * The numeric readout is counted from these very pixels, not a disconnected
+ * animation counter. Presentation pixels outside the band are never counted.
+ */
+export function demoVisionAt(t, { operatingState = demoStateAt(t).operatingState, bandConfigured = true,
+  passIdentified = true } = {}) {
+  const v = DEMO_SCRIPT.vision;
+  const active = t >= v.t0 && t < v.t1;
+  const stage = t < v.setupEnd ? 'setup' : t < v.measureEnd ? 'measure'
+    : t < v.alertEnd ? 'alert' : 'close';
+  const damaged = t >= v.measureEnd;
+  const width = v.bandBottom - v.bandTop;
+  const pixels = Math.round((damaged ? v.openArea : v.soundArea) * width ** 2);
+  const rgb = new Uint8ClampedArray(v.frameWidth * v.frameHeight * 4);
+  const mask = new Uint8Array(v.frameWidth * v.frameHeight);
+  const centre = 204;
+  // A frozen peak frame: repeated exposure frames are shown by the separate
+  // window trace. Holding the evidence frame lets a jury inspect the mask.
+  for (let y = 0; y < v.frameHeight; y++) {
+    const inBand = y >= v.bandTop && y < v.bandBottom;
+    const row = y - v.bandTop;
+    const count = inBand ? Math.floor((row + 1) * pixels / width) - Math.floor(row * pixels / width) : 0;
+    const left = centre + Math.round(Math.sin(y * 0.08) * 3) - Math.floor(count / 2);
+    for (let x = 0; x < v.frameWidth; x++) {
+      const i = y * v.frameWidth + x, k = i * 4;
+      const gap = inBand && x >= left && x < left + count;
+      const grain = ((x * 17 + y * 31) % 7);
+      rgb[k] = gap ? 255 : inBand ? 27 + grain : 11;
+      rgb[k + 1] = gap ? 235 : inBand ? 53 + grain : 18;
+      rgb[k + 2] = gap ? 169 : inBand ? 46 + grain : 25;
+      rgb[k + 3] = 255;
+      mask[i] = Number(inBand && Math.max(rgb[k], rgb[k + 1], rgb[k + 2]) > v.bright);
+    }
+  }
+  const litPixels = mask.reduce((a, b) => a + b, 0);
+  const area = litPixels / width ** 2;
+  const accepted = active && stage !== 'close' && operatingState === 'steady'
+    && bandConfigured && passIdentified;
+  return { active, stage, damaged, ...v, rgb, mask, width, litPixels, area,
+    operatingState, accepted,
+    level: accepted ? ruleLevel(area / v.limit) : null,
+    progress: ((t - (damaged ? v.measureEnd : v.setupEnd)) % 4 + 4) % 4 / 4,
+  };
+}
 
 /** Value of a [[t, v], ...] keyframe track at time `t`. */
 function track(points, t) {
@@ -154,11 +238,10 @@ export function demoStateAt(t, script = DEMO_SCRIPT) {
   // Which rules a real gateway would have open on these numbers.
   const vibrationOver = vibration_rms / ruleLimits.vibrationRmsG;
   const thermalOver = delta / ruleLimits.tempRiseC;
-  const ruleLevel = (ratio) => (ratio < 1 ? null : ratio >= 2 ? 'critical'
-    : ratio >= 1.5 ? 'urgent_inspection' : 'planned_inspection');
 
   return {
     t,
+    operatingState: t >= 23 && t < 27 ? 'transient' : 'steady',
     vibration_rms, temperature, ambient, hall_rpm,
     temperature_delta: delta,
     // Derived from the configured 1.2 m loop, one magnet per loop.
@@ -170,6 +253,11 @@ export function demoStateAt(t, script = DEMO_SCRIPT) {
     driverSensor: vibrationOver >= thermalOver ? 'vibration' : 'thermal',
     vibrationLevel: ruleLevel(vibrationOver),
     thermalLevel: ruleLevel(thermalOver),
+    planned: {
+      takeup_force_n: track(script.planned.takeup_force_n,t),
+      alignment_left: script.planned.alignment_left,
+      alignment_right: script.planned.alignment_right,
+    },
   };
 }
 
@@ -182,7 +270,7 @@ function componentStates(state) {
 }
 
 /** Alarm rows in the gateway's own message format (server/rules.js). */
-function demoAlarms(state, nowMs) {
+function demoAlarms(state, nowMs, vision) {
   const rows = [];
   const { vibrationRmsG, tempRiseC } = DEMO_SCRIPT.ruleLimits;
   if (state.vibrationLevel) {
@@ -196,6 +284,13 @@ function demoAlarms(state, nowMs) {
       level: state.thermalLevel, family: 'idler_anomaly',
       message: `Surface ${state.temperature_delta.toFixed(1)} K above the IR sensor body temperature (limit ${tempRiseC} K)`,
       evidence: JSON.stringify({ rule: 'thermal_delta', component: 'idlers' }), ack_ts: null });
+  }
+  if (vision?.level) {
+    rows.unshift({ id:9003, ts:nowMs, conveyor:'CV-01', joint_id:vision.jointId,
+      level:vision.level, family:'joint_degradation',
+      message:`Seam open area ${vision.area.toFixed(4)} of belt width² (limit ${vision.limit.toFixed(4)})`,
+      evidence:JSON.stringify({rule:'seam_opening',source:'vision',
+        measured:{open_area:vision.area,limit:vision.limit}}), ack_ts:null });
   }
   return rows;
 }
@@ -228,7 +323,7 @@ function neutralise(base) {
  * structural field (component roster, labels, coverage text, units) stays
  * exactly what the product serves.
  */
-function buildSnapshot(base, state, nowMs) {
+function buildSnapshot(base, state, nowMs, vision) {
   const snap = structuredClone(base);
   snap.server.now = nowMs;
   snap.mqtt.connected = true;
@@ -242,8 +337,8 @@ function buildSnapshot(base, state, nowMs) {
   set('temperature', Number(state.temperature.toFixed(1)));
   set('ambient', Number(state.ambient.toFixed(1)));
   set('temperature_delta', Number(state.temperature_delta.toFixed(1)));
-  set('hall_rpm', Math.round(state.hall_rpm));
-  set('belt_speed', Number(state.belt_speed.toFixed(2)));
+  set('hall_rpm', Number(state.hall_rpm.toFixed(1)));
+  set('belt_speed', Number(state.belt_speed.toFixed(3)));
 
   // Status colour is withheld until the dashboard is actually reporting a
   // condition (scene 4 onward). During the sensor tour the machine stays bare
@@ -262,11 +357,11 @@ function buildSnapshot(base, state, nowMs) {
     return c;
   });
 
-  cv.alarms = demoAlarms(state, nowMs);
-  cv.risk = state.vibrationLevel === 'critical' || state.thermalLevel === 'critical' ? 'critical'
+  cv.alarms = demoAlarms(state, nowMs, vision);
+  cv.risk = state.vibrationLevel === 'urgent_inspection' || state.thermalLevel === 'urgent_inspection' ? 'urgent_inspection'
     : state.vibrationLevel || state.thermalLevel ? 'planned_inspection' : 'healthy';
   cv.riskSource = 'Simulated demonstration data';
-  cv.operating_state = 'running';
+  cv.operating_state = state.operatingState;
   cv.lastMessageTs = nowMs;
   cv.ml = {
     type: 'condition', status: state.mlStatus, data_quality: 'valid',
@@ -277,300 +372,98 @@ function buildSnapshot(base, state, nowMs) {
   return snap;
 }
 
-// ------------------------------------------------------------- captions
+// ------------------------------------------------------ presentation
 
-/** Caption for each scene. Short lines only - these go on a projector. */
-function captionAt(t, state) {
-  const s = DEMO_SCRIPT.scenes.find((x) => t >= x.t0 && t < x.t1) ?? DEMO_SCRIPT.scenes.at(-1);
-  switch (s.id) {
-    case 'overview':
-      return { kicker: '', title: 'PRAVAAH', sub: 'Predictive maintenance for conveyor systems' };
-    case 'sensors': {
-      const sensor = [...DEMO_SCRIPT.sensors].reverse().find((x) => t >= x.at);
-      return sensor
-        ? { kicker: sensor.role, title: sensor.name, sub: sensor.note }
-        : { kicker: '', title: 'Sensor placement', sub: '' };
-    }
-    case 'acquisition':
-      return { kicker: 'DATA ACQUISITION', title: 'Continuous real-time monitoring',
-        sub: 'Three sensors → ESP32 → PRAVAAH gateway' };
-    case 'normal':
-      return { kicker: 'SYSTEM STATUS', title: 'Normal operation',
-        sub: 'All readings within the learned baseline' };
-    case 'fault': {
-      if (t < 30) return { kicker: 'DEVELOPING FAULT', title: 'Abnormal vibration', sub: 'Vibration rising at the drive-end bearing' };
-      if (t < 34) return { kicker: 'DEVELOPING FAULT', title: 'Temperature rising', sub: 'Surface temperature climbing above the sensor body' };
-      return { kicker: 'DEVELOPING FAULT', title: 'Belt speed deviating', sub: 'Three signals moving together' };
-    }
-    case 'fusion':
-      return { kicker: 'SENSOR FUSION', title: 'Anomaly detected',
-        sub: `Baseline deviation score ${state.anomaly_score.toFixed(1)} / 100 · ${state.mlStatus}` };
-    case 'maintenance':
-      return { kicker: 'EARLY MAINTENANCE ALERT', title: 'Inspect drive-end bearing',
-        sub: 'Detected before breakdown — intervene during planned downtime' };
-    default:
-      return { kicker: '', title: 'PRAVAAH', sub: 'From reactive maintenance to predictive maintenance' };
-  }
+export const sceneAt = (t) => DEMO_SCRIPT.scenes.find(s => t >= s.t0 && t < s.t1)
+  ?? DEMO_SCRIPT.scenes.at(-1);
+
+export function captionAt(t) {
+  return {
+    overview: { kicker: 'CONVEYOR CONDITION + JOINT INSPECTION', title: 'Every joint. Every lap.', sub: 'Condition monitoring with visual joint evidence.' },
+    sensors: { kicker: '01 / SENSE', title: 'Six sensing points. One clear view.', sub: 'Vibration · temperature · speed · vision · tension · alignment' },
+    vision: { kicker: '02 / INSPECT', title: 'See the opening.', sub: 'Backlight behind the belt. Camera below the return run.' },
+    measurement: { kicker: '02 / INSPECT', title: 'Measure what passes through.', sub: 'Bright pixels → open area → peak evidence' },
+    detection: { kicker: '03 / MONITOR', title: 'See the condition as it changes.', sub: 'Live channels, signal history and measured limits.' },
+    alert: { kicker: '04 / ACT', title: 'One alert. Both screens.', sub: 'The dashboard and connected operator app receive the same event.' },
+    end: { kicker: 'PRAVAAH', title: 'From readings to action.', sub: 'Now see the working prototype.' },
+  }[sceneAt(t).id];
 }
 
-// -------------------------------------------------------------- overlay
-
-const OVERLAY_HTML = `
-<div class="demo-chip">SIMULATED DEMONSTRATION DATA</div>
-<div class="demo-top">
-  <div class="demo-kicker"></div>
-  <div class="demo-title"></div>
-  <div class="demo-sub"></div>
-</div>
-<div class="demo-flow">
-  <div class="flow-col">
-    <span data-sensor="vibration">ADXL345</span>
-    <span data-sensor="thermal">GY-906</span>
-    <span data-sensor="speed">A3144</span>
-  </div>
-  <div class="flow-arrow">&rarr;</div>
-  <div class="flow-node">ESP32</div>
-  <div class="flow-arrow">&rarr;</div>
-  <div class="flow-node flow-brand">PRAVAAH</div>
-</div>
-<div class="demo-readouts">
-  <div class="ro" data-k="vib"><span class="ro-l">VIBRATION</span><strong class="ro-v"></strong><span class="ro-u">g RMS</span></div>
-  <div class="ro" data-k="temp"><span class="ro-l">TEMPERATURE</span><strong class="ro-v"></strong><span class="ro-u">&deg;C</span></div>
-  <div class="ro" data-k="rpm"><span class="ro-l">BELT SPEED</span><strong class="ro-v"></strong><span class="ro-u">rpm</span></div>
-</div>
-<div class="demo-score"><span class="sc-l">BASELINE DEVIATION</span><strong class="sc-v"></strong><span class="sc-s"></span></div>
-<div class="demo-alert">
-  <div class="al-head">EARLY MAINTENANCE ALERT</div>
-  <div class="al-body"></div>
-  <div class="al-foot">Rules and ML baseline both indicate a problem</div>
-</div>
-<div class="demo-end">
-  <div class="end-brand">PRAVAAH</div>
-  <div class="end-line">From reactive maintenance<br>to predictive maintenance</div>
-  <div class="end-sub">Monitor &middot; Detect &middot; Predict &middot; Prevent</div>
-</div>`;
-
-function buildOverlay() {
-  const el = document.createElement('div');
-  el.id = 'demoOverlay';
-  el.className = 'demo-overlay';
-  el.innerHTML = OVERLAY_HTML;
-  document.body.append(el);
-  return el;
-}
-
-/** Drive every overlay element from the state at time `t`. */
-function paintOverlay(el, t, state) {
-  const scene = DEMO_SCRIPT.scenes.find((x) => t >= x.t0 && t < x.t1) ?? DEMO_SCRIPT.scenes.at(-1);
-  const cap = captionAt(t, state);
-  const q = (sel) => el.querySelector(sel);
-
-  q('.demo-kicker').textContent = cap.kicker;
-  q('.demo-title').textContent = cap.title;
-  q('.demo-sub').textContent = cap.sub;
-
-  // Title block fades in at the start of each scene and holds.
-  const inFade = ease(phase(t, scene.t0, scene.t0 + 0.45));
-  const outFade = scene.id === 'end' ? 1 - ease(phase(t, DEMO_SCRIPT.duration - 1.2, DEMO_SCRIPT.duration)) : 1;
-  q('.demo-top').style.opacity = String(inFade * outFade);
-
-  const show = (sel, on, opacity = 1) => {
-    const node = q(sel);
-    node.style.opacity = String(on ? opacity : 0);
-  };
-
-  show('.demo-flow', scene.id === 'acquisition', ease(phase(t, 14.3, 15.2)));
-  show('.demo-readouts', ['acquisition', 'normal', 'fault', 'fusion'].includes(scene.id),
-    ease(phase(t, 15.4, 16.2)));
-  show('.demo-score', scene.id === 'fusion', ease(phase(t, 38.2, 39.0)));
-  show('.demo-alert', scene.id === 'maintenance', ease(phase(t, 47.2, 48.0)));
-  show('.demo-end', scene.id === 'end', ease(phase(t, 55.2, 56.2)) * outFade);
-
-  // Readouts, with a rising/falling state class that drives colour.
-  const ro = (k, value, rising) => {
-    const node = el.querySelector(`.ro[data-k="${k}"]`);
-    node.querySelector('.ro-v').textContent = value;
-    node.dataset.trend = rising ?? '';
-  };
-  const vibTrend = state.vibrationLevel ? 'bad' : t > 27.6 ? 'warn' : '';
-  const tempTrend = state.thermalLevel ? 'bad' : t > 30.5 ? 'warn' : '';
-  ro('vib', state.vibration_rms.toFixed(2), vibTrend);
-  ro('temp', state.temperature.toFixed(1), tempTrend);
-  ro('rpm', String(Math.round(state.hall_rpm)), t > 30 ? 'warn' : '');
-
-  q('.sc-v').textContent = state.anomaly_score.toFixed(1);
-  q('.sc-s').textContent = state.mlStatus;
-  q('.demo-score').dataset.status = state.mlStatus;
-
-  q('.al-body').textContent = state.vibrationLevel
-    ? `Abnormal vibration and temperature at the drive-end bearing. Vibration ${state.vibration_rms.toFixed(2)} g RMS against a ${DEMO_SCRIPT.ruleLimits.vibrationRmsG} g limit.`
-    : 'Abnormal conveyor behaviour detected.';
-  // The score moves into the alert once the score panel steps aside.
-  q('.al-foot').textContent =
-    `Rules and ML baseline agree · baseline deviation ${state.anomaly_score.toFixed(1)} / 100 (${state.mlStatus})`;
-
-  // Highlight the sensor currently being introduced.
-  const active = [...DEMO_SCRIPT.sensors].reverse().find((x) => t >= x.at && scene.id === 'sensors');
-  for (const node of el.querySelectorAll('[data-sensor]')) {
-    node.classList.toggle('on', scene.id === 'acquisition');
-  }
-  el.dataset.sensor = active?.part ?? '';
-}
-
-// --------------------------------------------------------------- camera
-
-/**
- * Camera pose at time `t`. Component close-ups reuse the same framing maths
- * as clicking a part in the real dashboard (`api.focusTarget`), so the demo
- * cannot drift away from what the product actually does.
- */
-function cameraAt(t, api) {
-  const HOME = api.HOME;
-  const wide = { ...HOME, dist: HOME.dist * 1.16, focal: HOME.focal * 0.92 };
-  const near = { ...HOME, dist: HOME.dist * 0.95, focal: HOME.focal * 1.06 };
-
-  /**
-   * Frame a part the way clicking it does, but backed off. The dashboard
-   * zooms hard because an operator is inspecting one component; a demo needs
-   * the part read *in context*, so the machine around it stays on screen.
-   */
-  const focus = (id, tightness = 0.5) => {
-    const target = api.focusTarget(id);
-    if (!target) return null;
-    return { ...target, focal: HOME.focal + (target.focal - HOME.focal) * tightness };
-  };
-
-  // 0-5 s  slow push in from a wide iso view.
-  if (t < 5) return blend(wide, near, ease(phase(t, 0, 5)));
-
-  // 5-14 s  visit each sensor's component in turn.
-  if (t < 14) {
-    const list = DEMO_SCRIPT.sensors;
-    const idx = Math.max(0, list.findLastIndex((s) => t >= s.at));
-    const from = idx === 0 ? near : (focus(list[idx - 1].part, 0.3) ?? near);
-    const to = focus(list[idx].part, 0.3) ?? near;
-    return blend(from, to, ease(phase(t, list[idx].at, list[idx].at + 1.1)));
-  }
-
-  // 14-27 s  pull back out to the whole machine and hold.
-  if (t < 27) {
-    const from = focus(DEMO_SCRIPT.sensors.at(-1).part, 0.3) ?? near;
-    return blend(from, wide, ease(phase(t, 14, 16)));
-  }
-
-  // 27-38 s  push slowly in to the drive-end bearing as the fault develops.
-  if (t < 38) {
-    const to = focus('drive_bearing', 0.46) ?? near;
-    return blend(wide, to, ease(phase(t, 28, 34)));
-  }
-
-  // 38-47 s  hold on the affected part while fusion resolves.
-  if (t < 47) return focus('drive_bearing', 0.46) ?? near;
-
-  // 47-55 s  ease back so the alert is read against the whole machine.
-  if (t < 55) {
-    const from = focus('drive_bearing', 0.46) ?? near;
-    return blend(from, near, ease(phase(t, 47, 50)));
-  }
-
-  // 55-60 s  settle on the wide closing view.
-  return blend(near, wide, ease(phase(t, 55, 58)));
-}
-
-function blend(a, b, k) {
-  const out = {};
-  for (const key of ['yaw', 'pitch', 'dist', 'focal', 'cx', 'cy', 'tx', 'ty', 'tz']) {
-    out[key] = lerp(a[key] ?? 0, b[key] ?? 0, k);
-  }
-  return out;
-}
-
-/**
- * Sub-pixel camera tremor while the close-up holds on the degrading bearing.
- * Amplitude is deliberately tiny - this reads as machine vibration, not as a
- * cinematic shake, which the brief rules out.
- */
-function tremor(t, state) {
-  if (t < 30 || t > 47) return { x: 0, y: 0 };
-  const amp = clamp((state.vibration_rms - 0.35) / 0.85, 0, 1) * 1.6;
-  return { x: Math.sin(t * 41.3) * amp, y: Math.cos(t * 37.1) * amp * 0.7 };
-}
-
-// ----------------------------------------------------------------- run
-
-/**
- * Start demonstration mode.
- *
- * `api` is the small surface app.js hands over: it owns the scene, so the
- * demo never reaches into the dashboard's internals.
- */
 export async function startDemo(api, { capture = false } = {}) {
   document.body.classList.add('demo-mode');
-  if (new URLSearchParams(location.search).get('layout') === 'split') {
-    document.body.classList.add('demo-split');
-  }
-  // Loaded here, not from index.html, so the normal dashboard never fetches it.
+  const split = new URLSearchParams(location.search).get('layout') === 'split';
+  document.body.classList.toggle('demo-split', split);
   await new Promise((resolve) => {
     const link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = '/demo-mode.css';
-    link.onload = resolve;
-    link.onerror = resolve;
+    link.rel = 'stylesheet'; link.href = '/demo-mode.css';
+    link.onload = resolve; link.onerror = resolve;
     document.head.append(link);
   });
-  const overlay = buildOverlay();
-
-  // Structure comes from the real product; only the numbers are simulated.
-  let base = null;
-  try {
-    const res = await fetch('/api/state');
-    if (res.ok) base = await res.json();
-  } catch { /* gateway not running - fall through */ }
-  base = base && base.conveyors?.length ? neutralise(base) : base;
-  if (!base?.conveyors?.length) {
-    overlay.querySelector('.demo-sub').textContent =
-      'Start the gateway (npm start) so the demo can load the real component roster.';
-    return null;
-  }
-
-  const t0ms = base.server.now;
-  /** Render exactly the state at demo time `t` seconds. Pure in `t`. */
+  const overlay = createPresentation();
+  document.body.append(overlay);
+  await document.fonts.ready;
+  const res = await fetch('/api/state');
+  const raw = res.ok ? await res.json() : null;
+  if (!raw?.conveyors?.length) throw new Error('The presentation needs a gateway component roster.');
+  const base = neutralise(raw);
+  const hardware = inspectionHardware(api.scene, api.geometry);
+  const dissolve = createContextDissolve(api.sceneCanvas);
+  let frameAnchors=hardware.anchors;
+  const anchorParts={vibration:'demo_vibration',thermal:'demo_thermal',speed:'demo_speed',
+    camera:'demo_camera',light:'demo_backlight',belt:'belt_carcass',
+    tension:'demo_tension',alignment:'demo_alignment'};
+  // The demo owns motion in both capture and live playback. A second, normal
+  // dashboard animation clock would advance the belt between captured frames.
+  api.freezeMotion(true);
   const renderAt = (t) => {
     const state = demoStateAt(t);
-    const nowMs = t0ms + Math.round(t * 1000);
-    api.push(buildSnapshot(base, state, nowMs));
-
-    const pose = cameraAt(t, api);
-    const shake = tremor(t, state);
-    Object.assign(api.cam, pose);
-    api.cam.cx += shake.x;
-    api.cam.cy += shake.y;
-
-    api.drawStatic();
-    api.setMotion(loopsUpTo(t));
-    paintOverlay(overlay, t, state);
+    const scene = sceneAt(t);
+    const vision = demoVisionAt(t);
+    const loops = loopsUpTo(t);
+    const focus=sensorFocusAt(t);
+    const focusedFaces=highlightHardware(hardware.faces,focus?.part);
+    document.body.dataset.demoScene = scene.id;
+    Object.assign(api.cam, presentationCamera(t, api.HOME));
+    const snapshot=buildSnapshot(base, state, base.server.now + Math.round(t * 1000),vision);
+    api.push(snapshot);
+    const marks=movingSplice(api.scene, api.geometry, loops, vision);
+    dissolve(cutaway=>{
+      api.setSceneExtras(focusedFaces,marks,cutaway?inspectionCutaway:null);
+      api.drawStatic();api.setMotion(loops);
+    },inspectionMix(t));
+    frameAnchors=Object.fromEntries(Object.entries(hardware.anchors).map(([name,point])=>[
+      name,api.visibleAnchor(anchorParts[name],point),
+    ]));
+    // Historical traces use this same state function; no separate numbers
+    // exist in the drawing code. Vision remains outside the ML input vector.
+    const history = Array.from({ length: 41 }, (_, i) => {
+      const at = Math.max(0, t - 8 + i / 5);
+      return { ...demoStateAt(at), area: at >= 27
+        ? DEMO_SCRIPT.vision.openArea : DEMO_SCRIPT.vision.soundArea };
+    });
+    paintPresentation(overlay, { t, state, scene, vision, history, focus, dashboard:snapshot.conveyors[0],
+      caption: captionAt(t), script: DEMO_SCRIPT }, api, frameAnchors);
   };
-
   if (capture) {
-    // Deterministic path: no rAF, no wall clock. The recorder steps frames.
     document.body.classList.add('demo-capture');
-    api.freezeMotion(true);
     window.__pravaahDemo = {
-      fps: DEMO_SCRIPT.fps,
-      frames: Math.round(DEMO_SCRIPT.duration * DEMO_SCRIPT.fps),
-      renderFrame: (n) => renderAt(n / DEMO_SCRIPT.fps),
-      ready: true,
+      fps: DEMO_SCRIPT.fps, duration: DEMO_SCRIPT.duration,
+      frames: DEMO_SCRIPT.duration * DEMO_SCRIPT.fps,
+      renderFrame: n => renderAt(n / DEMO_SCRIPT.fps), renderAt, ready: true,
+      hardware: () => api.extraSceneStats(),
+      anchors: () => Object.fromEntries(Object.entries(frameAnchors).map(([name,point])=>[
+        name,{point,screen:api.project(point),hit:api.pickWorld(point),expected:anchorParts[name]},
+      ])),
+      scenes: DEMO_SCRIPT.scenes,
     };
     renderAt(0);
     return window.__pravaahDemo;
   }
-
-  // Live path: real time, loops so it can run unattended in front of a jury.
-  const started = performance.now();
-  const loop = (now) => {
-    renderAt(((now - started) / 1000) % DEMO_SCRIPT.duration);
-    requestAnimationFrame(loop);
+  const start = performance.now();
+  const tick = now => {
+    renderAt(((now - start) / 1000) % DEMO_SCRIPT.duration);
+    requestAnimationFrame(tick);
   };
-  requestAnimationFrame(loop);
+  requestAnimationFrame(tick);
   return null;
 }

@@ -116,8 +116,29 @@
       <button class="ghost-btn" id="statusReport" title="Open a printable status report of this snapshot">Status report</button></div>
   </div>
   <nav class="section-nav" aria-label="Dashboard sections">
-    <a href="#machine">Asset overview</a><a href="#channels">Live signals</a><a href="#trends">Signal history</a><a href="#alarms">Alarms <span id="navAlarmCount">&mdash;</span></a><a href="#components">Components</a><a href="#nodes">Connectivity</a>
+    <a href="#machine">Asset overview</a><a href="#cameraInspection">Camera inspection</a><a href="#channels">Live signals</a><a href="#trends">Signal history</a><a href="#alarms">Alarms <span id="navAlarmCount">&mdash;</span></a><a href="#components">Components</a><a href="#nodes">Connectivity</a>
   </nav>
+
+  <section class="panel camera-panel" id="cameraInspection" aria-label="Live camera and joint inspection">
+    <div class="panel-head"><h2>Camera inspection</h2><span class="src">Physical pilot rig · joint camera</span></div>
+    <div class="camera-layout">
+      <div class="camera-view">
+        <img id="cameraFrame" alt="Live camera view of the physical conveyor" hidden>
+        <div class="camera-empty" id="cameraEmpty">Waiting for camera frames</div>
+        <div class="camera-view-bar"><span id="cameraLive" class="camera-live" data-state="offline">CAMERA OFFLINE</span><span id="cameraAge">No live image</span></div>
+      </div>
+      <div class="inspection-readout">
+        <div class="inspection-heading"><span class="eyebrow">LATEST CAMERA PASS</span><strong id="inspectionJoint">No camera pass this session</strong><span id="inspectionTime">The live image is separate from pass measurements.</span></div>
+        <div class="inspection-metrics">
+          <div><span>Crack feature</span><strong id="inspectionCrack">NO MEASUREMENT</strong><small>Length in joint window · calibrated mm</small></div>
+          <div><span>Splice opening</span><strong id="inspectionOpening">NO MEASUREMENT</strong><small>Widest measured gap</small></div>
+          <div><span>Seam open area</span><strong id="inspectionSeam">NO MEASUREMENT</strong><small>Backlit belt-width squares</small></div>
+          <div><span>Image quality</span><strong id="inspectionQuality">NO MEASUREMENT</strong><small>Focus gate result</small></div>
+        </div>
+        <div class="inspection-foot"><span id="inspectionNote">Crack readings appear after a calibrated, in-focus joint pass.</span><a id="inspectionEvidence" href="#" target="_blank" rel="noopener" hidden>View evidence frame ↗</a></div>
+      </div>
+    </div>
+  </section>
 
 <div class="grid">
   <div class="dashboard-column">

@@ -48,6 +48,19 @@ const Scene3D = (() => {
 
   function shade(hex, n, opts = {}) {
     const base = hex2rgb(hex);
+    if (opts.studio) {
+      // Opt-in product-film lighting. The operator viewport retains its
+      // original treatment. Normals here are in camera space, with -z facing
+      // the viewer; a frontal soft key must illuminate that side.
+      const key=norm([-.5,.8,-.7]), fill=norm([.8,.2,-.5]), rim=norm([.2,.5,.8]);
+      const matte=opts.material==='rubber'||opts.material==='coal';
+      const metal=opts.material==='steel';
+      const diffuse=.30 + .47*Math.max(0,dot(n,key)) + .20*Math.max(0,dot(n,fill))
+        + .23*Math.max(0,dot(n,rim));
+      const half=norm([key[0],key[1],key[2]-1]);
+      const spec=Math.pow(Math.max(0,dot(n,half)),metal ? 32 : matte ? 12 : 24)*(metal ? .25 : matte ? .018 : .10);
+      return rgb2hex(base.map((v,i)=>v*diffuse + [215,231,244][i]*spec));
+    }
     const lam = Math.max(0, dot(n, LIGHT));
     const amb = opts.ambient ?? 0.34;
     const i = amb + (1 - amb) * lam;

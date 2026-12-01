@@ -75,7 +75,7 @@ npm run demo:recording     # replay BeltData -> :8812, MQTT 1884, relay off
 npm run record:demo        # render the 3D product-demo MP4s (~20 min)
 ./start-pravaah.sh         # full demo launcher
 
-npm test                   # 77 gateway/tool tests, then 49 relay tests
+npm test                   # 86 gateway/tool tests, then 49 relay tests
 node tools/test-scene3d.js # 84 scene-geometry checks (not in npm test)
 ```
 
@@ -84,7 +84,7 @@ to forget — it is not wired into `npm test`.
 
 ## The 3D demo
 
-`?demo=1` runs a scripted 60-second walkthrough inside the real dashboard and
+`?demo=1` runs a scripted 45-second walkthrough inside the real dashboard and
 the real 3D model — live for a jury, or rendered to MP4 by
 `npm run record:demo`. Full documentation is README section 9a.
 
@@ -93,8 +93,9 @@ reading.** That is a deliberate, fenced exception to README:58 ("no demo data,
 no seeded history, no placeholder readings"): it is reachable only behind
 `?demo=1`, it paints an unremovable SIMULATED DEMONSTRATION DATA chip, and it
 neutralises the live snapshot first so it never inherits the operator's local
-alarms. It invents the numbers and nothing else — scene, roster, colours,
-alarm message formats and ML thresholds all come from the real product.
+alarms. The main scene, roster, colours, alarm message formats and ML thresholds
+come from the real product. The new optical cutaway and camera pixels are
+illustrations, explicitly labelled as simulated.
 
 Two rules when editing it. Keep every claim inside what the system supports
 (`ML/SIH-2026/AGENTS.md` §2 — no fault mode, no RUL, no confidence, and **no
@@ -103,9 +104,58 @@ enforces this. And keep frames pure in `t` — `loopsUpTo(t)` integrates belt
 travel in closed form precisely because `advanceMotion()`'s `dt` accumulator
 made captures depend on render order.
 
+The rebuilt 45-second jury film mounts camera + LED on the model from frame
+zero. `web/demo-hardware.js` supplies that assembly and a labelled inspection
+cutaway; `web/demo-presentation.js` supplies camera moves, trend cards, counted
+pixel masks and inspection evidence. Examples stay
+in `demo-mode.js`. Vision remains separate from the sensor ML model; automatic
+pilot pass triggering remains pending. The historical failure chapter was
+removed at the user's request. Current export:
+`demo-output/jury-45s-v8-sensors-2026-09-21/`; timed voiceover in `docs/presentation-45s.md`.
+Previous 90 s exports remain in `demo-output/vision-2026-09-21/`, and original
+60 s files in the parent folder. `node tools/check-demo.js <offline-gateway-url>`
+checks both layouts, visible callout targets, label collisions and frame
+repeatability. The v2 edit uses a matched context dissolve at 10.7–11.6 and
+22.6–23.7 s (`demo-compositor.js`), near-side Hall/IR housings, a visible LED
+diffuser and demo-only studio lighting. Shot plan: `docs/film-shot-plan.md`.
+`tools/render-demo-shots.js` retains named PNG sequences and individual clips,
+then assembles the master; source hashes prevent mixing incompatible takes.
+The first 45-second export is also preserved in its original folder.
+The v5 film adds dashboard monitoring at 23–31 s and dual-screen alert delivery
+at 31–41 s. `demo-dashboard.js` reuses real channel/alarm DOM from the fenced
+demo snapshot. `demo-alert.js` animates a source pulse, gateway and rotating
+phone, with delivery paths to both screens and acknowledgement pending. The
+removed real-failure segment gives the screens more reading time. Previous
+masters and previews remain intact. No real messages or commands are sent.
+The v6 cleanup separates the smaller gateway, monitor and phone, removes
+duplicate evidence/captions, and enlarges the monitor's essential alarm text.
+History fades out before alarm text appears; browser QA checks moving-device
+spacing throughout the handoff. Timings and narration remain unchanged.
+The v8 film restores the accepted dark theme. From 1–10 s, six sensor
+housings, attached value labels and corresponding reading cards highlight in
+sequence. Planned load-cell/edge-switch examples show explicitly simulated
+take-up force in N and centred / left-right trip states from `demo-mode.js`
+only; they add no gateway channels or rules. No millimetre offset, calibrated
+belt-tension conversion, slip probability or automatic centring is claimed.
+
 ## Joint vision (seam open area)
 
 Built and measured 17–18 Sept 2026; full record in `docs/joint-vision-backlit.md`.
+**Rig update, 21 Sept:** the user reports the conveyor belt has been repaired
+and is running again.
+**Integration update, 22 Sept:** the user reports integration testing is
+complete. The current technical-approach slide therefore omits the pending
+pass-integration note. KI-7 below records the earlier code inspection, not a
+fresh test of the updated rig; this slide revision did not collect new test
+logs or calibration measurements.
+**Dashboard update, 24 Sept:** `edge/vision_node.py` publishes non-retained
+JPEG previews to the local gateway; `web/app.js` displays the live image and
+the latest validated per-pass crack/opening/seam measurements separately.
+The local pipeline passed an isolated end-to-end test. After the user
+reconnected/aimed the camera, OpenCV camera 0 at 1280×720 showed the real belt
+joint and backlight; the production preview is now live. No calibrated joint
+pass or crack result has been verified. Do not present the preview as a crack
+verdict.
 Decisions that look wrong at a glance and are not:
 
 - The vision signal is a **continuous area**, `seam_open_area` in belt-width
@@ -134,7 +184,7 @@ raise them with him rather than silently changing his work.**
 | **KI-5** | `tools/gateway-offline.js`, `tools/replay-recording.js` | `flag()` returns boolean `true` for a value-less flag. `--db` with no value writes a database named `true`, and `--fresh` deletes it. `--limit` with no value becomes 1. `--from` with an unknown segment id silently replays from the first segment instead of erroring | A typo'd or incomplete CLI invocation, e.g. mid-demo |
 | **KI-6** | `server/index.js` (`persistentFindings`) | The `persistSamples` counter is never reset across a sensor outage. A node that drops out with `count >= 3` alarms on its first breaching sample after it returns, so the 3-sample debounce silently doesn't apply after any gap | A node reconnects while still breaching |
 
-| **KI-7** | `edge/vision_node.py`, `firmware/pravaah_serial_node` | The vision node takes pass identity from an ArUco tag, and none is bonded to the bench belt. The serial firmware emits only `kind:"telemetry"` — never a per-lap joint event — so the bridge's joint branch is dead and the magnet cannot trigger the camera either. `seam_open_area` is validated on saved frames only | Anyone expects live vision alarms from the bench rig. **Live now** |
+| **KI-7** | `edge/vision_node.py`, `firmware/pravaah_serial_node` | Earlier inspection: the vision node used ArUco pass identity without a bonded belt tag; serial firmware emitted telemetry only, so the magnet did not trigger a camera pass. Saved-frame validation was documented. | User reports integration testing complete on 22 Sept. Updated trigger details and test evidence were not collected during the presentation revision. |
 | **KI-8** | `edge/vision_node.py` (`--exposure`) | `CAP_PROP_EXPOSURE`, gain and focus are no-ops through AVFoundation, so `--exposure` silently does nothing on macOS. Measured smear is ~1 mm at ~300 mm/s. Only more light shortens the shutter | The node runs on a Mac |
 | **KI-9** | `server/config.js` (`seamOpenAreaLimit`) | 0.02 is a sensitivity choice (×3.8 over the worst sound pass on the backlit mount), not a calibrated rupture level: no damaged frames exist in that configuration, and it is per mount | The camera or LED strip moves, or the limit is quoted as a measured threshold |
 

@@ -1,0 +1,114 @@
+{
+  "crop": {
+    "x": 400,
+    "y": 280,
+    "width": 1060,
+    "height": 560
+  },
+  "anchors": {
+    "vibration": {
+      "point": [
+        215,
+        14,
+        -72.01
+      ],
+      "screen": [
+        1117.9512639796335,
+        591.1605468881235
+      ],
+      "hit": "demo_vibration",
+      "expected": "demo_vibration"
+    },
+    "thermal": {
+      "point": [
+        -52,
+        -7,
+        -78.51
+      ],
+      "screen": [
+        768.0705848472402,
+        563.2638745692263
+      ],
+      "hit": "demo_thermal",
+      "expected": "demo_thermal"
+    },
+    "speed": {
+      "point": [
+        -116,
+        -27,
+        -61.51
+      ],
+      "screen": [
+        712.8874799525116,
+        573.0236742982465
+      ],
+      "hit": "demo_speed",
+      "expected": "demo_speed"
+    },
+    "camera": {
+      "point": [
+        85.3,
+        -92.85,
+        -15.5
+      ],
+      "screen": [
+        990.6211231762434,
+        699.0529530103129
+      ],
+      "hit": "demo_camera",
+      "expected": "demo_camera"
+    },
+    "light": {
+      "point": [
+        67.1,
+        -10.049999999999999,
+        -35.9
+      ],
+      "screen": [
+        950.7933350394628,
+        580.8808171749629
+      ],
+      "hit": "demo_backlight",
+      "expected": "demo_backlight"
+    },
+    "belt": {
+      "point": [
+        122.72916666666667,
+        -25,
+        -28.666666666666668
+      ],
+      "screen": [
+        1028.0167019927742,
+        613.857890520851
+      ],
+      "hit": "belt_carcass",
+      "expected": "belt_carcass"
+    },
+    "tension": {
+      "point": [
+        -246,
+        0,
+        -74.81
+      ],
+      "screen": [
+        562.2426280501847,
+        513.8468391977218
+      ],
+      "hit": "demo_tension",
+      "expected": "demo_tension"
+    },
+    "alignment": {
+      "point": [
+        182,
+        20,
+        -85.01
+      ],
+      "screen": [
+        1059.9498485849927,
+        577.8514662938678
+      ],
+      "hit": "demo_alignment",
+      "expected": "demo_alignment"
+    }
+  }
+}

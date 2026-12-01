@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" role="img" aria-labelledby="title desc"><title id="title">PRAVAAH technical approach</title><desc id="desc">A single-slide overview: vibration, temperature and Hall speed sensors feed the local gateway. Backlit camera inspection measures bright area and peak per pass, with live pass integration pending. The gateway validates and stores readings, runs configured threshold rules and separate sensor ML, and serves a live dashboard. An optional relay sends alerts to a connected operator app. Take-up load-cell and belt-alignment sensing are planned.</desc><defs><marker id="teal" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L12 6 L0 12 Z" fill="#087d72"/></marker><marker id="gold" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L12 6 L0 12 Z" fill="#94600c"/></marker></defs><g font-family="Arial, Helvetica, sans-serif"><rect width="1920" height="1080" fill="white"/>
+<text x="76" y="111" font-size="58" font-weight="700" fill="#17252c" text-anchor="start">TECHNICAL APPROACH</text>
+<text x="1844" y="109" font-size="25" font-weight="400" fill="#455966" text-anchor="end">PRAVAAH / SIH26008</text>
+<text x="76" y="170" font-size="34" font-weight="400" fill="#455966" text-anchor="start">Conveyor condition monitoring with backlit joint inspection</text>
+<text x="76" y="263" font-size="27" font-weight="700" fill="#087d72" text-anchor="start">SENSE</text>
+<text x="720" y="263" font-size="27" font-weight="700" fill="#087d72" text-anchor="start">ANALYSE ON SITE</text>
+<text x="1448" y="263" font-size="27" font-weight="700" fill="#087d72" text-anchor="start">MONITOR + ACT</text>
+<rect x="76" y="307" width="480" height="196" rx="5" fill="#f6faf9" stroke="#087d72" stroke-width="2.5" />
+<text x="106" y="360" font-size="36" font-weight="700" fill="#17252c" text-anchor="start">Current sensors</text>
+<text x="106" y="413" font-size="31" font-weight="400" fill="#455966" text-anchor="start">Vibration · IR temperature</text>
+<text x="106" y="460" font-size="31" font-weight="400" fill="#455966" text-anchor="start">Hall belt speed</text>
+<text x="76" y="548" font-size="28" font-weight="400" fill="#455966" text-anchor="start">ESP32 → USB serial → MQTT</text>
+<path d="M556 403 H720" fill="none" stroke="#087d72" stroke-width="3" stroke-linejoin="round"  marker-end="url(#teal)"/>
+<rect x="76" y="615" width="480" height="196" rx="5" fill="#f6faf9" stroke="#94600c" stroke-width="2.5" stroke-dasharray="10 8"/>
+<text x="106" y="668" font-size="33" font-weight="700" fill="#17252c" text-anchor="start">Camera + LED backlight</text>
+<text x="106" y="717" font-size="31" font-weight="400" fill="#455966" text-anchor="start">Bright area / belt width²</text>
+<text x="106" y="761" font-size="31" font-weight="400" fill="#455966" text-anchor="start">Peak per joint pass</text>
+<text x="76" y="854" font-size="26" font-weight="400" fill="#94600c" text-anchor="start">Live pass integration pending</text>
+<path d="M556 713 H635 V515 H720" fill="none" stroke="#94600c" stroke-width="3" stroke-linejoin="round" stroke-dasharray="10 8" marker-end="url(#gold)"/>
+<rect x="720" y="307" width="560" height="504" rx="5" fill="#f6faf9" stroke="#087d72" stroke-width="2.5" />
+<text x="750" y="360" font-size="38" font-weight="700" fill="#17252c" text-anchor="start">Local gateway</text>
+<text x="750" y="411" font-size="30" font-weight="400" fill="#455966" text-anchor="start">Validate readings · store history</text>
+<path d="M750 447 H1250" fill="none" stroke="#bacdd2" stroke-width="1.5" stroke-linejoin="round"  />
+<text x="750" y="507" font-size="34" font-weight="700" fill="#17252c" text-anchor="start">Threshold rules</text>
+<text x="750" y="552" font-size="28" font-weight="400" fill="#455966" text-anchor="start">Configured limits + joint trends</text>
+<text x="750" y="637" font-size="34" font-weight="700" fill="#17252c" text-anchor="start">Sensor ML</text>
+<text x="750" y="682" font-size="30" font-weight="400" fill="#455966" text-anchor="start">Baseline deviation</text>
+<path d="M750 720 H1250" fill="none" stroke="#bacdd2" stroke-width="1.5" stroke-linejoin="round"  />
+<text x="750" y="771" font-size="27" font-weight="400" fill="#455966" text-anchor="start">Node.js · MQTT · Python · SQLite</text>
+<rect x="1448" y="307" width="396" height="196" rx="5" fill="#f6faf9" stroke="#087d72" stroke-width="2.5" />
+<text x="1478" y="360" font-size="35" font-weight="700" fill="#17252c" text-anchor="start">Live dashboard</text>
+<text x="1478" y="413" font-size="31" font-weight="400" fill="#455966" text-anchor="start">3D twin + trends</text>
+<text x="1478" y="460" font-size="31" font-weight="400" fill="#455966" text-anchor="start">Alarm evidence</text>
+<path d="M1280 403 H1448" fill="none" stroke="#087d72" stroke-width="3" stroke-linejoin="round"  marker-end="url(#teal)"/>
+<text x="1364" y="378" font-size="23" font-weight="400" fill="#455966" text-anchor="middle">Plant LAN</text>
+<rect x="1448" y="615" width="396" height="196" rx="5" fill="#f6faf9" stroke="#087d72" stroke-width="2.5" />
+<text x="1478" y="668" font-size="35" font-weight="700" fill="#17252c" text-anchor="start">Operator app</text>
+<text x="1478" y="717" font-size="31" font-weight="400" fill="#455966" text-anchor="start">Connected alerts</text>
+<text x="1478" y="764" font-size="28" font-weight="400" fill="#455966" text-anchor="start">Review + acknowledge</text>
+<path d="M1280 713 H1448" fill="none" stroke="#94600c" stroke-width="3" stroke-linejoin="round" stroke-dasharray="10 8" marker-end="url(#gold)"/>
+<text x="1364" y="685" font-size="22" font-weight="400" fill="#94600c" text-anchor="middle">Optional relay</text>
+<path d="M76 900 H1844" fill="none" stroke="#bacdd2" stroke-width="1.5" stroke-linejoin="round"  />
+<text x="76" y="952" font-size="25" font-weight="700" fill="#94600c" text-anchor="start">PLANNED</text>
+<text x="247" y="952" font-size="31" font-weight="400" fill="#455966" text-anchor="start">Take-up load cell for tension · Belt alignment sensing</text>
+<text x="76" y="1030" font-size="24" font-weight="400" fill="#455966" text-anchor="start">Vision logic evaluated on saved frames</text>
+<text x="1844" y="1030" font-size="24" font-weight="400" fill="#455966" text-anchor="end">Local monitoring works without internet</text>
+</g></svg>

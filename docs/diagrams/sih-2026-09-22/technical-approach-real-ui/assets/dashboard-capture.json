@@ -1,0 +1,253 @@
+{
+  "capturedAt": "2026-09-22T13:20:32.215Z",
+  "url": "http://127.0.0.1:8813",
+  "source": "real dashboard, recorded pilot segment S005 at 1x",
+  "viewport": {
+    "width": 1440,
+    "height": 1080
+  },
+  "site": "Pilot test rig · recorded playback",
+  "conveyors": [
+    {
+      "id": "CV-01",
+      "risk": "healthy",
+      "playback": {
+        "recorded_at_ms": 1788716231020,
+        "rate": 1,
+        "loop": true,
+        "cycle": 8
+      },
+      "channels": {
+        "motor_current_rms": {
+          "value": null,
+          "ts": null,
+          "node": null,
+          "state": "never",
+          "unit": "A",
+          "label": "Motor current (RMS)",
+          "group": "drive"
+        },
+        "motor_power": {
+          "value": null,
+          "ts": null,
+          "node": null,
+          "state": "never",
+          "unit": "W",
+          "label": "Motor power",
+          "group": "drive"
+        },
+        "motor_rpm": {
+          "value": null,
+          "ts": null,
+          "node": null,
+          "state": "never",
+          "unit": "rpm",
+          "label": "Motor speed",
+          "group": "drive"
+        },
+        "hall_rpm": {
+          "value": 20.47,
+          "ts": 1790083232119,
+          "node": "esp32-marker-01",
+          "state": "live",
+          "unit": "rpm",
+          "label": "Belt RPM (Hall)",
+          "group": "drive"
+        },
+        "belt_speed": {
+          "value": 0.4094,
+          "ts": 1790083232119,
+          "node": "esp32-marker-01",
+          "state": "live",
+          "unit": "m/s",
+          "label": "Belt speed",
+          "group": "drive"
+        },
+        "slip_ratio": {
+          "value": null,
+          "ts": null,
+          "node": null,
+          "state": "never",
+          "unit": "%",
+          "label": "Slip ratio",
+          "group": "drive"
+        },
+        "vibration_rms": {
+          "value": 0.0599,
+          "ts": 1790083230743,
+          "node": "esp32-vibration-01",
+          "state": "live",
+          "unit": "g",
+          "label": "Vibration RMS",
+          "group": "vibration"
+        },
+        "vibration_kurtosis": {
+          "value": 3.462,
+          "ts": 1790083230743,
+          "node": "esp32-vibration-01",
+          "state": "live",
+          "unit": "",
+          "label": "Kurtosis",
+          "group": "vibration"
+        },
+        "vibration_crest": {
+          "value": 2.197,
+          "ts": 1790083230743,
+          "node": "esp32-vibration-01",
+          "state": "live",
+          "unit": "",
+          "label": "Crest factor",
+          "group": "vibration"
+        },
+        "acceleration_x": {
+          "value": 0.1102,
+          "ts": 1790083230743,
+          "node": "esp32-vibration-01",
+          "state": "live",
+          "unit": "g",
+          "label": "X acceleration (mean, incl. gravity)",
+          "group": "vibration"
+        },
+        "acceleration_y": {
+          "value": -1.0513,
+          "ts": 1790083230743,
+          "node": "esp32-vibration-01",
+          "state": "live",
+          "unit": "g",
+          "label": "Y acceleration (mean, incl. gravity)",
+          "group": "vibration"
+        },
+        "acceleration_z": {
+          "value": -0.1551,
+          "ts": 1790083230743,
+          "node": "esp32-vibration-01",
+          "state": "live",
+          "unit": "g",
+          "label": "Z acceleration (mean, incl. gravity)",
+          "group": "vibration"
+        },
+        "acceleration_magnitude": {
+          "value": 1.0697,
+          "ts": 1790083230743,
+          "node": "esp32-vibration-01",
+          "state": "live",
+          "unit": "g",
+          "label": "Total acceleration (incl. gravity)",
+          "group": "vibration"
+        },
+        "temperature": {
+          "value": 32.95,
+          "ts": 1790083231968,
+          "node": "esp32-thermal-01",
+          "state": "live",
+          "unit": "°C",
+          "label": "Surface temperature",
+          "group": "thermal"
+        },
+        "ambient": {
+          "value": 28.53,
+          "ts": 1790083231968,
+          "node": "esp32-thermal-01",
+          "state": "live",
+          "unit": "°C",
+          "label": "IR sensor body temperature",
+          "group": "thermal"
+        },
+        "temperature_delta": {
+          "value": 4.420000000000002,
+          "ts": 1790083231968,
+          "node": "derived",
+          "state": "live",
+          "unit": "K",
+          "label": "Surface above sensor body",
+          "group": "thermal"
+        },
+        "belt_offset_left": {
+          "value": null,
+          "ts": null,
+          "node": null,
+          "state": "never",
+          "unit": "mm",
+          "label": "Belt offset (left)",
+          "group": "tracking"
+        },
+        "belt_offset_right": {
+          "value": null,
+          "ts": null,
+          "node": null,
+          "state": "never",
+          "unit": "mm",
+          "label": "Belt offset (right)",
+          "group": "tracking"
+        },
+        "acoustic_rms": {
+          "value": null,
+          "ts": null,
+          "node": null,
+          "state": "never",
+          "unit": "dBFS",
+          "label": "Acoustic RMS",
+          "group": "acoustic"
+        },
+        "load_cell_kg": {
+          "value": null,
+          "ts": null,
+          "node": null,
+          "state": "never",
+          "unit": "kg",
+          "label": "Load",
+          "group": "load"
+        }
+      },
+      "ml": {
+        "type": "condition",
+        "data_quality": "valid",
+        "timestamp": "2026-09-22T13:20:30.597000+00:00",
+        "window_start": "2026-09-22T13:20:20.597000+00:00",
+        "window_seconds": 10,
+        "conveyor": "CV-01",
+        "temperature": 33.02,
+        "ambient": 28.53,
+        "temperature_over_ambient": 4.49,
+        "rpm": 20.49,
+        "vibration_rms": 0.0643,
+        "vibration_rms_peak": 0.0699,
+        "anomaly_score": 5.9,
+        "health_score": 94.1,
+        "status": "NORMAL",
+        "driver_sensor": "vibration",
+        "detector_scores": {
+          "joint": 4.1,
+          "vibration": 5.9,
+          "temperature": 4.8,
+          "rpm": 3.1
+        },
+        "indicators": [],
+        "explanation": "Operating condition is consistent with the learned baseline; no feature deviates materially.",
+        "top_deviations": [
+          {
+            "feature": "vib_kurt_sensor_mean",
+            "sensor": "vibration",
+            "value": 3.0072,
+            "baseline_median": 2.7262,
+            "robust_z": 2.79,
+            "direction": "above"
+          }
+        ],
+        "frames_used": {
+          "vibration": 20,
+          "thermal": 20,
+          "speed": 20
+        },
+        "score_meaning": "anomaly_score is how unusual this window is relative to the learned baseline, on 0-100. It is not a probability of failure and not a remaining-useful-life estimate.",
+        "start_ms": 1790083220597,
+        "end_ms": 1790083230597,
+        "segment_id": null,
+        "model_version": "2026-09-07T06:58:57.834714+00:00",
+        "received_ms": 1790083231043
+      },
+      "alarmCount": 0
+    }
+  ],
+  "pageErrors": []
+}

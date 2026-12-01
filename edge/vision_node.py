@@ -24,10 +24,10 @@ frame, nothing is published for that frame. If focus is below --min-focus the
 frame is dropped and counted. A missing measurement shows as NO SIGNAL on the
 dashboard, which is the truth; a zero would be a lie.
 
-CALIBRATION IS MANDATORY. Every millimetre figure comes from MM_PER_PX. Put a
-ruler in the belt plane, run with --calibrate, and set the value it prints.
-Without it, run with --units px and the dashboard will show pixel figures you
-must not read as millimetres.
+CALIBRATION IS MANDATORY for millimetre figures. Put a ruler in the belt plane,
+run with --calibrate, and set --mm-per-px, or supply a measured --marker-mm.
+Without either scale, millimetre measurements are omitted; the live preview
+still runs, but it is not a crack verdict.
 
     pip install -r requirements.txt
     python vision_node.py --calibrate
@@ -243,17 +243,21 @@ def run(args):
     client.will_set(status_topic, json.dumps({"online": False}), qos=1, retain=True)
     client.connect(args.broker, args.port, 30)
     client.loop_start()
-    client.publish(status_topic, json.dumps({
-        "online": True, "node": NODE, "firmware": "vision_node.py 0.2.0",
-    }), qos=1, retain=True)
+    online_status = json.dumps({
+        "online": True, "node": NODE, "firmware": "vision_node.py 0.3.0",
+    })
+    client.publish(status_topic, online_status, qos=1, retain=True)
 
     vision_topic = f"beltguard/{SITE}/{CONVEYOR}/vision"
+    preview_topic = f"beltguard/{SITE}/{CONVEYOR}/camera/frame"
     os.makedirs(EVIDENCE_DIR, exist_ok=True)
 
     last_seen = {}
     lap = {}
     dropped_blur = 0
     frames = 0
+    next_preview = 0.0
+    next_status = 0.0
     # Backlit passes wait here until their window closes; see below.
     pending = []
     # Backlit floor: transmitted-area readings from frames with no pass open.
@@ -282,8 +286,10 @@ def run(args):
               f"offset {payload.get('belt_offset', '--')}")
 
     print(f"vision node up. broker {args.broker}:{args.port}  topic {vision_topic}")
+    if args.preview_fps:
+        print(f"live preview {args.preview_fps:g} fps, {args.preview_width}px max width -> {preview_topic}")
     print(f"scale {args.mm_per_px} mm/px" if args.units == "mm"
-          else "UNCALIBRATED - publishing pixels; do NOT read these as mm")
+          else "UNCALIBRATED - millimetre readings suppressed")
     if args.belt_band:
         print(f"belt band rows {args.belt_band[0]}-{args.belt_band[1]}"
               + (f", backlit: peak of pixels brighter than {args.gap_bright} over {args.pass_window:.1f} s per pass" if args.backlit
@@ -300,6 +306,25 @@ def run(args):
                 continue
             frames += 1
             now = time.time()
+            # Independent of marker/focus gating: a live camera image is useful
+            # even while no joint passes. It carries no crack verdict. Publish
+            # only a small, non-retained JPEG; evidence stays per-pass below.
+            tick = time.monotonic()
+            # Preview frames use their own binary topic, so they do not refresh
+            # the gateway's node-status clock. Heartbeat on successful captures
+            # even when no marker is visible or the focus gate rejects a pass.
+            if tick >= next_status and client.is_connected():
+                client.publish(status_topic, online_status, qos=0, retain=True)
+                next_status = tick + 1.0
+            if args.preview_fps and tick >= next_preview:
+                next_preview = tick + 1.0 / args.preview_fps
+                height, width = frame.shape[:2]
+                preview = cv2.resize(frame, (args.preview_width, round(height * args.preview_width / width)),
+                                     interpolation=cv2.INTER_AREA) if width > args.preview_width else frame
+                encoded_ok, encoded = cv2.imencode(".jpg", preview,
+                                                   [cv2.IMWRITE_JPEG_QUALITY, args.preview_quality])
+                if encoded_ok and client.is_connected():
+                    client.publish(preview_topic, encoded.tobytes(), qos=0, retain=False)
             gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
 
             # Backlit passes publish the PEAK transmitted area over a short
@@ -481,6 +506,12 @@ if __name__ == "__main__":
     p.add_argument("--camera", type=int, default=0)
     p.add_argument("--width", type=int, default=1280)
     p.add_argument("--height", type=int, default=720)
+    p.add_argument("--preview-fps", type=float, default=5.0,
+                   help="live dashboard preview rate (0 disables the preview)")
+    p.add_argument("--preview-width", type=int, default=640,
+                   help="maximum live preview width in pixels")
+    p.add_argument("--preview-quality", type=int, default=62,
+                   help="live preview JPEG quality, 1-90")
     p.add_argument("--exposure", type=float, default=-6,
                    help="short exposure freezes the belt; camera-dependent scale")
     p.add_argument("--broker", default=BROKER)
@@ -507,6 +538,12 @@ if __name__ == "__main__":
                    help="backlit: seconds after the tag is seen during which the seam must cross the strip; the peak is published")
     p.add_argument("--calibrate", action="store_true")
     args = p.parse_args()
+    if not 0 <= args.preview_fps <= 5:
+        p.error("--preview-fps must be 0-5")
+    if not 160 <= args.preview_width <= 960:
+        p.error("--preview-width must be 160-960")
+    if not 1 <= args.preview_quality <= 90:
+        p.error("--preview-quality must be 1-90")
     args.belt_band = parse_band(args.belt_band)
     # Edge search window for belt_offset: the band plus a tracking margin.
     args.belt_search = (args.belt_band[0] - 40, args.belt_band[1] + 40) if args.belt_band else None

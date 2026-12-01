@@ -1,0 +1,54 @@
+{
+  "canvas": [
+    1920,
+    1080
+  ],
+  "export": [
+    3840,
+    2160
+  ],
+  "textSafeArea": true,
+  "textOverlaps": [],
+  "sensorAnchors": [
+    {
+      "name": "speed",
+      "hit": "demo_speed",
+      "expected": "demo_speed"
+    },
+    {
+      "name": "thermal",
+      "hit": "demo_thermal",
+      "expected": "demo_thermal"
+    },
+    {
+      "name": "vibration",
+      "hit": "demo_vibration",
+      "expected": "demo_vibration"
+    },
+    {
+      "name": "tension",
+      "hit": "demo_tension",
+      "expected": "demo_tension"
+    },
+    {
+      "name": "alignment",
+      "hit": "demo_alignment",
+      "expected": "demo_alignment"
+    }
+  ],
+  "screens": {
+    "dashboard": {
+      "file": "assets/dashboard-readings.png",
+      "crop": [
+        0,
+        0,
+        2052,
+        2160
+      ]
+    },
+    "android": {
+      "file": "assets/app-overview.png",
+      "crop": null
+    }
+  }
+}

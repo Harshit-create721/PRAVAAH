@@ -65,6 +65,7 @@ export const TOPICS = {
   telemetry:   (s, c) => `beltguard/${s}/${c}/telemetry`,
   jointEvent:  (s, c) => `beltguard/${s}/${c}/joint`,
   vision:      (s, c) => `beltguard/${s}/${c}/vision`,
+  cameraFrame: (s, c) => `beltguard/${s}/${c}/camera/frame`,
   analysis:    (s, c) => `beltguard/${s}/${c}/analysis`,
   nodeStatus:  (s, c) => `beltguard/${s}/${c}/node/+/status`,
   subscribeAll: (s) => `beltguard/${s}/#`,

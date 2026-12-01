@@ -1,0 +1,109 @@
+{
+  "app": {
+    "package": "dev.shubhang.pravaah",
+    "apk": "mobile/builds/pravaah-ml-2026-09-07.apk",
+    "sha256": "695c13bb7cb00eefb2b47b46590044d9c20137364b0c460e74771a297873fc89",
+    "runtime": "Android emulator Pravaah_API_36, 1080x2400, native installed APK",
+    "connection": "isolated gateway through LAN fallback http://10.0.2.2:8813; no public relay publishing",
+    "backgroundMonitoring": false
+  },
+  "data": {
+    "source": "BeltData/2026-09-06T17-29-57.647Z-a70e3e55-cleaned-v1",
+    "segment": "S005",
+    "speed": 1,
+    "loop": true,
+    "description": "Measured values retained unchanged. Replay wall timestamps refreshed. Not a live rig capture."
+  },
+  "files": [
+    {
+      "file": "pravaah-technical-approach-real-ui.png",
+      "size": [
+        3840,
+        2160
+      ],
+      "sha256": "42f0e18fa53106b844e79e938dc15a8c9a09eda8b9f8fe9f831292e1c257f029",
+      "capturedOrRenderedAt": "2026-09-22T13:23:38.891293+00:00"
+    },
+    {
+      "file": "assets/app-overview.png",
+      "size": [
+        1080,
+        2400
+      ],
+      "sha256": "6856720b6d8b2b1b99f8c7638b7b5884d957b29ac8a1335ccb00393985c95471",
+      "capturedOrRenderedAt": "2026-09-22T13:19:30.819466+00:00"
+    },
+    {
+      "file": "assets/app-readings.png",
+      "size": [
+        1080,
+        2400
+      ],
+      "sha256": "ee36a57fefe4d66aa2da4178433099804d33c57e2a705abceb921e3d62c56740",
+      "capturedOrRenderedAt": "2026-09-22T13:21:06.940705+00:00"
+    },
+    {
+      "file": "assets/app-trends-detail.png",
+      "size": [
+        1080,
+        2400
+      ],
+      "sha256": "da57d71fe93ddb9e4dddae48e28210773e8f2065496b2c78012cd0129a20fea1",
+      "capturedOrRenderedAt": "2026-09-22T13:20:08.986738+00:00"
+    },
+    {
+      "file": "assets/app-trends.png",
+      "size": [
+        1080,
+        2400
+      ],
+      "sha256": "c64a8fbd40f41dfecfcb8f732237096d31b07a33a859a338661ee1ccb028bb97",
+      "capturedOrRenderedAt": "2026-09-22T13:19:43.493274+00:00"
+    },
+    {
+      "file": "assets/conveyor.png",
+      "size": [
+        2120,
+        1120
+      ],
+      "sha256": "a173ed5fe95a903612fb4cafdf864422296aabac1729cb7849a9ae3a00d7deff",
+      "capturedOrRenderedAt": "2026-09-22T13:23:36.690035+00:00"
+    },
+    {
+      "file": "assets/dashboard-overview.png",
+      "size": [
+        2880,
+        2160
+      ],
+      "sha256": "273937e7231a81a2398e1ad536d2397b3b7a4e9f531654220e8c618be8994426",
+      "capturedOrRenderedAt": "2026-09-22T13:20:11.431367+00:00"
+    },
+    {
+      "file": "assets/dashboard-readings.png",
+      "size": [
+        2880,
+        2160
+      ],
+      "sha256": "180af27a78ce1bcc1e47a49188f2a1f11c90e40e12463df68bf7d697ca0a98f8",
+      "capturedOrRenderedAt": "2026-09-22T13:20:32.203892+00:00"
+    },
+    {
+      "file": "assets/gateway.png",
+      "size": [
+        960,
+        660
+      ],
+      "sha256": "56e479b57d1cb8c31cee0495e37b0561e09ad000da0dc796eeca0b46cc307152",
+      "capturedOrRenderedAt": "2026-09-22T13:23:36.711581+00:00"
+    },
+    {
+      "file": "assets/inspection.png",
+      "size": [
+        1660,
+        1040
+      ],
+      "sha256": "79c8e180a78195ba108e3cfdf5a317bce76bf134ea42fdf781c946f982fde765",
+      "capturedOrRenderedAt": "2026-09-22T13:23:36.694260+00:00"
+    }
+  ]
+}

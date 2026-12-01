@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" role="img" aria-labelledby="title desc"><title id="title">Backlit joint inspection</title><desc id="desc">Schematic of an LED above the return belt and camera below. A configured belt band limits bright pixel counting, normalised by image belt width squared. The peak over the pass window is measured. Joint identity and steady operation gate gateway rules. Logic was evaluated on saved frames; automatic pilot pass integration is pending.</desc><defs><marker id="teal" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#58dfca"/></marker><marker id="amber" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#f1c27b"/></marker><marker id="muted" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#6e8997"/></marker></defs><g font-family="Arial, Helvetica, sans-serif"><rect width="1920" height="1080" fill="#0b151c"/>
+<text x="72" y="66" font-size="28" fill="#edf5f7" font-weight="700" text-anchor="start">PRAVAAH</text>
+<text x="255" y="66" font-size="20" fill="#b3c9d3" font-weight="400" text-anchor="start">/  CONVEYOR INTELLIGENCE</text>
+<text x="1848" y="66" font-size="20" fill="#b3c9d3" font-weight="400" text-anchor="end">SIH26008  /  02</text>
+<text x="72" y="151" font-size="54" fill="#edf5f7" font-weight="700" text-anchor="start">Backlit joint inspection</text>
+<text x="72" y="201" font-size="28" fill="#b3c9d3" font-weight="400" text-anchor="start">Light through the splice becomes a measurable open area</text>
+<text x="72" y="281" font-size="22" fill="#58dfca" font-weight="700" text-anchor="start">INSPECTION GEOMETRY</text>
+<text x="855" y="281" font-size="22" fill="#58dfca" font-weight="700" text-anchor="start">VISION PROCESSING</text>
+<rect x="290" y="349" width="350" height="32" rx="2" fill="#e0bb76" stroke="#f1c27b" stroke-width="2" />
+<text x="290" y="330" font-size="27" fill="#edf5f7" font-weight="700" text-anchor="start">LED backlight</text>
+<path d="M330 394 L458 513" fill="none" stroke="#f1c27b" stroke-width="2" stroke-linejoin="round"  />
+<path d="M600 394 L486 513" fill="none" stroke="#f1c27b" stroke-width="2" stroke-linejoin="round"  />
+<rect x="135" y="510" width="323" height="40" rx="0" fill="#263640" stroke="#6e8997" stroke-width="2" />
+<rect x="486" y="510" width="229" height="40" rx="0" fill="#263640" stroke="#6e8997" stroke-width="2" />
+<text x="135" y="590" font-size="27" fill="#edf5f7" font-weight="700" text-anchor="start">Return belt</text>
+<path d="M161 609 H337" fill="none" stroke="#58dfca" stroke-width="2" stroke-linejoin="round"  marker-end="url(#teal)"/>
+<text x="355" y="617" font-size="23" fill="#b3c9d3" font-weight="400" text-anchor="start">travel</text>
+<text x="570" y="466" font-size="25" fill="#f1c27b" font-weight="400" text-anchor="start">Joint opening</text>
+<path d="M590 476 L477 517" fill="none" stroke="#f1c27b" stroke-width="2" stroke-linejoin="round"  />
+<path d="M472 387 V720" fill="none" stroke="#f1c27b" stroke-width="3" stroke-linejoin="round" stroke-dasharray="10 8" marker-end="url(#amber)"/>
+<rect x="420" y="749" width="104" height="80" rx="6" fill="#18463f" stroke="#58dfca" stroke-width="2" />
+<rect x="448" y="728" width="48" height="21" rx="3" fill="#234f48" stroke="#58dfca" stroke-width="2" />
+<circle cx="472" cy="774" r="14" fill="#0b151c"/>
+<text x="472" y="866" font-size="27" fill="#edf5f7" font-weight="700" text-anchor="middle">Camera below the belt</text>
+<text x="88" y="720" font-size="25" fill="#f1c27b" font-weight="400" text-anchor="start">Transmitted light</text>
+<path d="M315 711 L458 650" fill="none" stroke="#f1c27b" stroke-width="2" stroke-linejoin="round"  />
+<rect x="855" y="314" width="993" height="112" rx="5" fill="#10222c" stroke="#58dfca" stroke-width="2" />
+<text x="881" y="360" font-size="30" fill="#edf5f7" font-weight="700" text-anchor="start">1  Configure the belt band</text>
+<text x="881" y="400" font-size="25" fill="#b3c9d3" font-weight="400" text-anchor="start">Use the calibrated image region</text>
+<path d="M1351 426 V454" fill="none" stroke="#58dfca" stroke-width="3" stroke-linejoin="round"  marker-end="url(#teal)"/>
+<rect x="855" y="454" width="993" height="112" rx="5" fill="#10222c" stroke="#58dfca" stroke-width="2" />
+<text x="881" y="500" font-size="30" fill="#edf5f7" font-weight="700" text-anchor="start">2  Count bright pixels</text>
+<text x="881" y="540" font-size="25" fill="#b3c9d3" font-weight="400" text-anchor="start">Backlit threshold within that band</text>
+<path d="M1351 566 V594" fill="none" stroke="#58dfca" stroke-width="3" stroke-linejoin="round"  marker-end="url(#teal)"/>
+<rect x="855" y="594" width="993" height="112" rx="5" fill="#10222c" stroke="#58dfca" stroke-width="2" />
+<text x="881" y="640" font-size="30" fill="#edf5f7" font-weight="700" text-anchor="start">3  Normalise the open area</text>
+<text x="881" y="680" font-size="25" fill="#b3c9d3" font-weight="400" text-anchor="start">Bright pixel count / (belt width in pixels)²</text>
+<path d="M1351 706 V734" fill="none" stroke="#58dfca" stroke-width="3" stroke-linejoin="round"  marker-end="url(#teal)"/>
+<rect x="855" y="734" width="993" height="112" rx="5" fill="#10222c" stroke="#58dfca" stroke-width="2" />
+<text x="881" y="780" font-size="30" fill="#edf5f7" font-weight="700" text-anchor="start">4  Retain the pass peak</text>
+<text x="881" y="820" font-size="25" fill="#b3c9d3" font-weight="400" text-anchor="start">Maximum area over the 0.6-second window</text>
+<text x="855" y="899" font-size="25" fill="#f1c27b" font-weight="700" text-anchor="start">Identified joint + steady belt</text>
+<path d="M1240 891 H1320" fill="none" stroke="#f1c27b" stroke-width="3" stroke-linejoin="round"  marker-end="url(#amber)"/>
+<text x="1344" y="899" font-size="25" fill="#edf5f7" font-weight="700" text-anchor="start">Configured joint rules</text>
+<text x="855" y="948" font-size="24" fill="#b3c9d3" font-weight="400" text-anchor="start">Mount-specific limit · joint trend · measured alarm evidence</text>
+<path d="M72 995 H1848" fill="none" stroke="#6e8997" stroke-width="1" stroke-linejoin="round"  />
+<text x="72" y="1031" font-size="22" fill="#b3c9d3" font-weight="400" text-anchor="start">Vision logic evaluated on saved frames · automatic pilot pass integration pending</text>
+</g></svg>

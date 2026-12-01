@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" role="img" aria-labelledby="title desc"><title id="title">Alert delivery and operator response</title><desc id="desc">Valid measurements go to configured rules, which raise or escalate a gateway alarm with measured evidence. The local dashboard receives WebSocket updates. An optional relay forwards the same event to the connected Android app, which can notify with monitoring enabled. Operators review and acknowledge; the gateway records actions.</desc><defs><marker id="teal" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#58dfca"/></marker><marker id="amber" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#f1c27b"/></marker><marker id="muted" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#6e8997"/></marker></defs><g font-family="Arial, Helvetica, sans-serif"><rect width="1920" height="1080" fill="#0b151c"/>
+<text x="72" y="66" font-size="28" fill="#edf5f7" font-weight="700" text-anchor="start">PRAVAAH</text>
+<text x="255" y="66" font-size="20" fill="#b3c9d3" font-weight="400" text-anchor="start">/  CONVEYOR INTELLIGENCE</text>
+<text x="1848" y="66" font-size="20" fill="#b3c9d3" font-weight="400" text-anchor="end">SIH26008  /  03</text>
+<text x="72" y="151" font-size="54" fill="#edf5f7" font-weight="700" text-anchor="start">Alert delivery and operator response</text>
+<text x="72" y="201" font-size="28" fill="#b3c9d3" font-weight="400" text-anchor="start">The gateway sends the same alarm event to the dashboard and connected app</text>
+<text x="72" y="283" font-size="22" fill="#58dfca" font-weight="700" text-anchor="start">DETECT + RECORD</text>
+<rect x="72" y="328" width="456" height="156" rx="5" fill="#10222c" stroke="#58dfca" stroke-width="2" />
+<text x="98" y="374" font-size="30" fill="#edf5f7" font-weight="700" text-anchor="start">Configured rules</text>
+<text x="98" y="414" font-size="25" fill="#b3c9d3" font-weight="400" text-anchor="start">Valid measurements</text>
+<text x="98" y="449" font-size="25" fill="#b3c9d3" font-weight="400" text-anchor="start">Limits + persistence, where required</text>
+<path d="M300 484 V570" fill="none" stroke="#58dfca" stroke-width="3" stroke-linejoin="round"  marker-end="url(#teal)"/>
+<text x="326" y="538" font-size="24" fill="#b3c9d3" font-weight="400" text-anchor="start">Breach / escalation</text>
+<rect x="72" y="570" width="456" height="240" rx="5" fill="#10222c" stroke="#58dfca" stroke-width="2" />
+<text x="98" y="616" font-size="32" fill="#edf5f7" font-weight="700" text-anchor="start">Gateway alarm</text>
+<text x="98" y="656" font-size="25" fill="#b3c9d3" font-weight="400" text-anchor="start">Conveyor + joint, where known</text>
+<text x="98" y="691" font-size="25" fill="#b3c9d3" font-weight="400" text-anchor="start">Severity + measured evidence</text>
+<text x="98" y="726" font-size="25" fill="#b3c9d3" font-weight="400" text-anchor="start">Value + configured limit</text>
+<text x="98" y="761" font-size="25" fill="#b3c9d3" font-weight="400" text-anchor="start">Stored with the event time</text>
+<text x="760" y="283" font-size="22" fill="#58dfca" font-weight="700" text-anchor="start">DELIVER</text>
+<rect x="760" y="328" width="478" height="156" rx="5" fill="#10222c" stroke="#58dfca" stroke-width="2" />
+<text x="786" y="374" font-size="30" fill="#edf5f7" font-weight="700" text-anchor="start">Control-room dashboard</text>
+<text x="786" y="414" font-size="25" fill="#b3c9d3" font-weight="400" text-anchor="start">Live WebSocket update</text>
+<text x="786" y="449" font-size="25" fill="#b3c9d3" font-weight="400" text-anchor="start">Alarm + readings + history</text>
+<rect x="760" y="646" width="478" height="164" rx="5" fill="#10222c" stroke="#f1c27b" stroke-width="2" stroke-dasharray="10 8"/>
+<text x="786" y="692" font-size="30" fill="#edf5f7" font-weight="700" text-anchor="start">Optional remote relay</text>
+<text x="786" y="732" font-size="25" fill="#b3c9d3" font-weight="400" text-anchor="start">Same alarm event</text>
+<text x="786" y="767" font-size="25" fill="#b3c9d3" font-weight="400" text-anchor="start">Gateway publishes outbound</text>
+<path d="M528 684 H636 V406 H760" fill="none" stroke="#58dfca" stroke-width="3" stroke-linejoin="round"  marker-end="url(#teal)"/>
+<path d="M636 684 V728 H760" fill="none" stroke="#f1c27b" stroke-width="3" stroke-linejoin="round" stroke-dasharray="10 8" marker-end="url(#amber)"/>
+<circle cx="636" cy="684" r="5" fill="#58dfca"/>
+<text x="660" y="561" font-size="23" fill="#b3c9d3" font-weight="400" text-anchor="start">Same</text>
+<text x="660" y="593" font-size="23" fill="#b3c9d3" font-weight="400" text-anchor="start">event</text>
+<text x="1390" y="283" font-size="22" fill="#58dfca" font-weight="700" text-anchor="start">HUMAN RESPONSE</text>
+<rect x="1390" y="328" width="458" height="156" rx="5" fill="#10222c" stroke="#58dfca" stroke-width="2" />
+<text x="1416" y="374" font-size="30" fill="#edf5f7" font-weight="700" text-anchor="start">Review the evidence</text>
+<text x="1416" y="414" font-size="25" fill="#b3c9d3" font-weight="400" text-anchor="start">Inspect the named component</text>
+<text x="1416" y="449" font-size="25" fill="#b3c9d3" font-weight="400" text-anchor="start">Acknowledge the alarm</text>
+<path d="M1238 406 H1390" fill="none" stroke="#58dfca" stroke-width="3" stroke-linejoin="round"  marker-end="url(#teal)"/>
+<rect x="1390" y="646" width="458" height="164" rx="5" fill="#10222c" stroke="#58dfca" stroke-width="2" />
+<text x="1416" y="692" font-size="30" fill="#edf5f7" font-weight="700" text-anchor="start">Android operator app</text>
+<text x="1416" y="732" font-size="25" fill="#b3c9d3" font-weight="400" text-anchor="start">Connected alarm notification</text>
+<text x="1416" y="767" font-size="25" fill="#b3c9d3" font-weight="400" text-anchor="start">Monitoring must be enabled</text>
+<path d="M1238 728 H1390" fill="none" stroke="#f1c27b" stroke-width="3" stroke-linejoin="round" stroke-dasharray="10 8" marker-end="url(#amber)"/>
+<path d="M1619 646 V484" fill="none" stroke="#58dfca" stroke-width="3" stroke-linejoin="round"  marker-end="url(#teal)"/>
+<text x="1650" y="565" font-size="24" fill="#b3c9d3" font-weight="400" text-anchor="start">Open alert</text>
+<path d="M1848 406 H1875 V920 H300 V810" fill="none" stroke="#6e8997" stroke-width="2" stroke-linejoin="round"  marker-end="url(#muted)"/>
+<text x="1120" y="898" font-size="27" fill="#b3c9d3" font-weight="700" text-anchor="middle">Operator action → gateway record</text>
+<text x="1120" y="957" font-size="23" fill="#b3c9d3" font-weight="400" text-anchor="middle">Acknowledgement / closure uses operator access; closure can include a maintenance note</text>
+<path d="M72 995 H1848" fill="none" stroke="#6e8997" stroke-width="1" stroke-linejoin="round"  />
+<text x="72" y="1031" font-size="22" fill="#b3c9d3" font-weight="400" text-anchor="start">The local dashboard operates without the remote relay</text>
+<text x="1848" y="1031" font-size="21" fill="#b3c9d3" font-weight="400" text-anchor="end">Remote notifications require connectivity</text>
+</g></svg>

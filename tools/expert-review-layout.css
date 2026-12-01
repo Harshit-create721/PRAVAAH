@@ -1,0 +1,51 @@
+/* Capture-only arrangement of the production dashboard's existing panels.
+   No readings, rules, alarm states or canvas contents are rewritten. */
+html, body { width: 1280px; height: 936px; overflow: hidden !important; }
+body { background: #0b151e; }
+.topbar { position: static; height: 74px; min-height: 0; padding: 12px 18px; gap: 18px; box-sizing: border-box; }
+.brand-name { font-size: 24px; }
+.brand-sub { font-size: 9px; }
+.topbar .conveyor-tabs, .sound-btn, .topbar .clock { display: none; }
+.topbar .link-block { margin-left: auto; gap: 9px; }
+.link-item { font-size: 9px; }
+.workspace { padding: 0 16px; width: auto; max-width: none; }
+.workspace > :not(.summary-strip):not(#reviewStage) { display: none !important; }
+.summary-strip { margin: 12px 0 !important; gap: 10px; }
+.summary-strip .summary-card { height: 90px; box-sizing: border-box; padding: 11px 14px !important; }
+.summary-label { font-size: 12px; }
+.summary-card strong { font-size: 23px; }
+.summary-card > span:last-child { font-size: 10px; }
+#reviewStage { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); gap: 12px; height: 724px; }
+.review-column { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.review-column > .panel { margin: 0; min-width: 0; }
+#machine { flex: 0 0 411px; overflow: hidden; display: flex; flex-direction: column; }
+#machine .panel-head { padding: 11px 14px; min-height: 43px; box-sizing: border-box; }
+#machine .panel-number, #machine .view-btns, #viewReset, #modelFullscreen, #modelLabels, #modelTextures, #modelMotion, #machine .model-tools, #machine .sch-key, #machine .viewer-foot, #machine #viewerStatus, #machine #componentDetail { display: none !important; }
+#machine .model-caption { padding: 8px 14px; font-size: 10px; }
+#machine .model-motion { padding: 7px 14px; font-size: 10px; }
+#machine .schematic-body { flex: 1; min-height: 0; }
+#machine .schematic-wrap { height: 100%; min-height: 0; }
+#schematic { width: 100%; height: 300px; }
+#trends { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#trends .panel-head { padding: 10px 14px; gap: 9px; }
+#trends .panel-head h2 { font-size: 14px; }
+#exportTrend { display: none; }
+#trendWindow { display: none; }
+#trendChannel { font-size: 12px; margin-left: auto; }
+#trends .trend-summary { padding: 6px 14px 0; font-size: 10px; }
+#trends .chart-wrap { flex: 1; min-height: 190px; height: auto; }
+#channels { flex: 1; min-height: 0; overflow: hidden; }
+#channels .panel-head { padding: 12px 14px; }
+#channels .panel-head .src, #engToggle { display: none; }
+.chan-group-title { padding: 11px 14px 6px; font-size: 11px; }
+.chan-row { padding: 7px 14px; }
+.chan-label { font-size: 13px; }
+.chan-value { font-size: 22px; }
+.chan-unit { font-size: 11px; }
+.chan-meta { font-size: 9px; }
+#channels details { display: none; }
+#alarms { flex: 0 0 167px; overflow: hidden; }
+#alarms .panel-head { padding: 12px 14px; }
+#alarms .seg { display: none; }
+#alarms .empty-note { padding: 26px 14px; font-size: 13px; }
+.alarm-msg { font-size: 12px; }
